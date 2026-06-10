@@ -1,0 +1,180 @@
+/**
+ * Due Contributions — PENDING and PARTIAL rows.
+ * Shows period, amount owed, amount paid so far, outstanding balance, and status badge.
+ */
+import { AlertCircle, Clock, TriangleAlert } from 'lucide-react';
+import { cn, formatCurrency } from '@/lib/utils';
+import type { MemberContribution } from '@/types/dashboard.types';
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+
+const MONTH_NAMES = [
+  'January','February','March','April','May','June',
+  'July','August','September','October','November','December',
+];
+
+function periodLabel(year: number, month: number) {
+  return `${MONTH_NAMES[month - 1]} ${year}`;
+}
+
+const STATUS_CONFIG = {
+  PENDING: {
+    badge: 'bg-slate-100 text-slate-600 border-slate-200',
+    row:   'bg-slate-50/50',
+    icon:  Clock,
+    iconCls: 'text-slate-400',
+    label: 'Pending',
+  },
+  PARTIAL: {
+    badge: 'bg-amber-100 text-amber-700 border-amber-200',
+    row:   'bg-amber-50/30',
+    icon:  TriangleAlert,
+    iconCls: 'text-amber-500',
+    label: 'Partial',
+  },
+} as const;
+
+// ── Row ────────────────────────────────────────────────────────────────────────
+
+function ContributionRow({ c }: { c: MemberContribution }) {
+  const cfg        = STATUS_CONFIG[c.status as keyof typeof STATUS_CONFIG] ?? STATUS_CONFIG.PENDING;
+  const Icon       = cfg.icon;
+  const outstanding = c.amountDue - c.amountPaid;
+  const paidPct    = c.amountDue > 0 ? (c.amountPaid / c.amountDue) * 100 : 0;
+
+  return (
+    <div className={cn(
+      'grid grid-cols-[1fr_auto] gap-4 rounded-xl border px-4 py-4 transition-colors',
+      cfg.row,
+    )}>
+      <div className="space-y-2 min-w-0">
+        {/* Period + status */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Icon className={cn('h-3.5 w-3.5 shrink-0', cfg.iconCls)} />
+          <span className="font-semibold text-sm text-foreground">
+            {periodLabel(c.periodYear, c.periodMonth)}
+          </span>
+          <span className={cn(
+            'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+            cfg.badge,
+          )}>
+            {cfg.label}
+          </span>
+        </div>
+
+        {/* Progress bar (only for PARTIAL) */}
+        {c.status === 'PARTIAL' && (
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                style={{ width: `${paidPct}%` }}
+              />
+            </div>
+            <span className="text-[11px] text-muted-foreground shrink-0">
+              {paidPct.toFixed(0)}%
+            </span>
+          </div>
+        )}
+
+        {/* Amount detail */}
+        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
+          {c.amountPaid > 0 && (
+            <span>
+              Paid: <span className="font-medium text-emerald-600">
+                {formatCurrency(c.amountPaid)}
+              </span>
+            </span>
+          )}
+          <span>
+            Due: <span className="font-medium text-foreground">
+              {formatCurrency(c.amountDue)}
+            </span>
+          </span>
+        </div>
+      </div>
+
+      {/* Outstanding */}
+      <div className="flex flex-col items-end justify-center shrink-0">
+        <p className="text-base font-bold text-amber-700">
+          {formatCurrency(outstanding)}
+        </p>
+        <p className="text-[10px] text-muted-foreground">outstanding</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Skeleton ───────────────────────────────────────────────────────────────────
+
+function Skeleton() {
+  return (
+    <div className="space-y-3">
+      {[1,2,3].map(i => (
+        <div key={i} className="h-20 rounded-xl border bg-muted/30 animate-pulse"
+             style={{ animationDelay: `${i * 100}ms` }} />
+      ))}
+    </div>
+  );
+}
+
+// ── Main component ─────────────────────────────────────────────────────────────
+
+interface Props {
+  dues:      MemberContribution[];
+  loading?:  boolean;
+}
+
+export function DueContributionsList({ dues, loading }: Props) {
+  const totalOutstanding = dues.reduce(
+    (sum, c) => sum + (c.amountDue - c.amountPaid), 0
+  );
+
+  return (
+    <div className="rounded-xl border bg-card shadow-sm flex flex-col">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b px-5 py-4">
+        <div className="flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-amber-500" />
+          <p className="text-sm font-semibold text-foreground">Due Contributions</p>
+        </div>
+        {!loading && dues.length > 0 && (
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+            {dues.length} pending
+          </span>
+        )}
+      </div>
+
+      <div className="flex-1 p-5">
+        {loading ? (
+          <Skeleton />
+        ) : dues.length === 0 ? (
+          /* All clear */
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
+              <svg className="h-7 w-7 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <p className="text-sm font-semibold text-foreground">All dues cleared!</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              You have no outstanding contributions.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {dues.map(c => <ContributionRow key={c.id} c={c} />)}
+
+            {/* Total outstanding */}
+            <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200 px-4 py-3">
+              <p className="text-sm font-semibold text-amber-800">Total outstanding</p>
+              <p className="text-base font-bold text-amber-700">
+                {formatCurrency(totalOutstanding)}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

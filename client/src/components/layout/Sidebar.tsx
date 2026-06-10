@@ -1,0 +1,213 @@
+import { useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import {
+  LayoutDashboard, Users, CreditCard, Receipt, HandHeart,
+  Bell, CalendarDays, BarChart3, Settings, ShieldCheck,
+  ChevronLeft, ChevronRight, LogOut, Layers,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Logo } from '@/components/shared/Logo';
+import { useAuthStore } from '@/store/auth.store';
+
+// ── Nav item definition ───────────────────────────────────────────────────────
+
+interface NavItem {
+  label:    string;
+  href:     string;
+  icon:     React.ElementType;
+  roles?:   string[];  // undefined = all roles
+  badge?:   string;
+}
+
+interface NavSection {
+  title:  string;
+  items:  NavItem[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Overview',
+    items: [
+      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: 'Management',
+    items: [
+      { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Contributions', href: '/contributions', icon: CreditCard,  roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Expenses',      href: '/expenses',      icon: Receipt,     roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Donations',     href: '/donations',     icon: HandHeart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+    ],
+  },
+  {
+    title: 'Communication',
+    items: [
+      { label: 'Notices',  href: '/notices',  icon: Bell },
+      { label: 'Meetings', href: '/meetings', icon: CalendarDays },
+    ],
+  },
+  {
+    title: 'Analytics',
+    items: [
+      { label: 'Reports', href: '/reports', icon: BarChart3, roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+    ],
+  },
+  {
+    title: 'Administration',
+    items: [
+      { label: 'User Accounts', href: '/users',    icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
+      { label: 'Settings',      href: '/settings', icon: Settings,    roles: ['SUPER_ADMIN','ADMIN'] },
+    ],
+  },
+];
+
+// ── Sub-components ────────────────────────────────────────────────────────────
+
+interface SidebarItemProps {
+  item:      NavItem;
+  collapsed: boolean;
+}
+
+function SidebarItem({ item, collapsed }: SidebarItemProps) {
+  const Icon = item.icon;
+
+  return (
+    <NavLink
+      to={item.href}
+      className={({ isActive }) =>
+        cn(
+          'group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium',
+          'transition-all duration-150',
+          isActive
+            ? 'bg-sidebar-active text-sidebar-text-active before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-0.5 before:rounded-r before:bg-brand'
+            : 'text-sidebar-text hover:bg-sidebar-hover hover:text-slate-200',
+          collapsed ? 'justify-center px-2' : '',
+        )
+      }
+      title={collapsed ? item.label : undefined}
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      {!collapsed && (
+        <span className="truncate">{item.label}</span>
+      )}
+      {!collapsed && item.badge && (
+        <span className="ml-auto rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">
+          {item.badge}
+        </span>
+      )}
+    </NavLink>
+  );
+}
+
+// ── Main Sidebar ──────────────────────────────────────────────────────────────
+
+interface SidebarProps {
+  onMobileClose?: () => void;
+}
+
+export function Sidebar({ onMobileClose }: SidebarProps) {
+  const [collapsed, setCollapsed] = useState(false);
+  const { user, logout } = useAuthStore();
+
+  const visibleSections: NavSection[] = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(
+      (item) => !item.roles || (user && item.roles.includes(user.role))
+    ),
+  })).filter((s) => s.items.length > 0);
+
+  return (
+    <aside
+      className={cn(
+        'flex h-screen flex-col bg-sidebar-bg border-r border-sidebar-border',
+        'transition-all duration-300 ease-in-out',
+        collapsed ? 'w-16' : 'w-64',
+      )}
+    >
+      {/* ── Logo ─────────────────────────────────────────────────────────── */}
+      <div
+        className={cn(
+          'flex h-16 shrink-0 items-center border-b border-sidebar-border',
+          collapsed ? 'justify-center px-2' : 'px-4',
+        )}
+        onClick={onMobileClose}
+      >
+        <Logo collapsed={collapsed} />
+      </div>
+
+      {/* ── Nav sections ─────────────────────────────────────────────────── */}
+      <nav className="flex-1 overflow-y-auto py-4 scrollbar-thin">
+        <div className="space-y-6 px-2">
+          {visibleSections.map((section) => (
+            <div key={section.title}>
+              {!collapsed && (
+                <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+                  {section.title}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {section.items.map((item) => (
+                  <SidebarItem
+                    key={item.href}
+                    item={item}
+                    collapsed={collapsed}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </nav>
+
+      {/* ── Bottom: user + collapse ──────────────────────────────────────── */}
+      <div className="shrink-0 border-t border-sidebar-border p-3 space-y-2">
+        {/* User chip */}
+        {!collapsed && user && (
+          <div className="flex items-center gap-3 rounded-md px-2 py-2 text-sidebar-text">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
+              {user.memberProfile?.fullName?.[0] ?? user.email[0].toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-sidebar-text-active">
+                {user.memberProfile?.fullName ?? user.email}
+              </p>
+              <p className="truncate text-[10px] text-sidebar-text">
+                {user.role.replace('_', ' ')}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-1">
+          {/* Logout */}
+          <button
+            onClick={() => logout()}
+            className={cn(
+              'flex flex-1 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium',
+              'text-sidebar-text hover:bg-sidebar-hover hover:text-red-400 transition-colors',
+              collapsed ? 'justify-center' : '',
+            )}
+            title="Log out"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!collapsed && 'Log out'}
+          </button>
+
+          {/* Collapse toggle */}
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-slate-200 transition-colors"
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}

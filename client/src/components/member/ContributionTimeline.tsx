@@ -1,0 +1,198 @@
+/**
+ * Visual 12-month contribution timeline — horizontal bar per month.
+ * Colour-codes each period: PAID (green) / PARTIAL (amber) / PENDING (slate) / none (empty).
+ *
+ * Receives the full history + dues array; merges them into a 12-month grid
+ * covering the last 12 calendar months.
+ */
+import { cn, formatCurrency } from '@/lib/utils';
+import { CheckCircle2, Clock, TriangleAlert, Minus } from 'lucide-react';
+import type { MemberContribution } from '@/types/dashboard.types';
+
+const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+type SlotStatus = 'PAID' | 'PARTIAL' | 'PENDING' | 'WAIVED' | 'none';
+
+interface Slot {
+  year:       number;
+  month:      number;
+  label:      string;
+  status:     SlotStatus;
+  amountDue:  number;
+  amountPaid: number;
+}
+
+const STATUS_BAR: Record<SlotStatus, string> = {
+  PAID:    'bg-emerald-500',
+  PARTIAL: 'bg-amber-400',
+  PENDING: 'bg-slate-300',
+  WAIVED:  'bg-purple-300',
+  none:    'bg-muted',
+};
+
+const STATUS_ICON: Record<SlotStatus, React.ElementType> = {
+  PAID:    CheckCircle2,
+  PARTIAL: TriangleAlert,
+  PENDING: Clock,
+  WAIVED:  CheckCircle2,
+  none:    Minus,
+};
+
+const STATUS_TEXT: Record<SlotStatus, string> = {
+  PAID:    'text-emerald-600',
+  PARTIAL: 'text-amber-500',
+  PENDING: 'text-slate-400',
+  WAIVED:  'text-purple-500',
+  none:    'text-muted-foreground',
+};
+
+interface Props {
+  history:  MemberContribution[];
+  dues:     MemberContribution[];
+  loading?: boolean;
+}
+
+function Skeleton() {
+  return (
+    <div className="grid grid-cols-6 gap-2 sm:grid-cols-12">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="space-y-1.5 animate-pulse" style={{ animationDelay: `${i * 50}ms` }}>
+          <div className="h-16 rounded-lg bg-muted" />
+          <div className="h-2.5 w-full rounded bg-muted mx-auto" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ContributionTimeline({ history, dues, loading }: Props) {
+  // Build a map of year-month → contribution
+  const contribMap = new Map<string, MemberContribution>();
+  [...history, ...dues].forEach(c => {
+    contribMap.set(`${c.periodYear}-${c.periodMonth}`, c);
+  });
+
+  // Generate last 12 months (current month last)
+  const now    = new Date();
+  const slots: Slot[] = Array.from({ length: 12 }, (_, i) => {
+    const d     = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+    const year  = d.getFullYear();
+    const month = d.getMonth() + 1;
+    const key   = `${year}-${month}`;
+    const c     = contribMap.get(key);
+
+    return {
+      year,
+      month,
+      label:      MONTH_SHORT[month - 1],
+      status:     (c?.status ?? 'none') as SlotStatus,
+      amountDue:  c?.amountDue  ?? 0,
+      amountPaid: c?.amountPaid ?? 0,
+    };
+  });
+
+  // Calculate max for relative bar heights
+  const maxDue = Math.max(...slots.map(s => s.amountDue), 1);
+
+  return (
+    <div className="rounded-xl border bg-card shadow-sm">
+      <div className="border-b px-5 py-4">
+        <p className="text-sm font-semibold text-foreground">Contribution Timeline</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Last 12 months — colour shows payment status
+        </p>
+      </div>
+
+      <div className="p-5">
+        {loading ? (
+          <Skeleton />
+        ) : (
+          <>
+            {/* Bar grid */}
+            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">
+              {slots.map((slot, i) => {
+                const Icon     = STATUS_ICON[slot.status];
+                const barPct   = slot.amountDue > 0 ? (slot.amountPaid / slot.amountDue) * 100 : 0;
+                const isNow    = slot.year === now.getFullYear() && slot.month === (now.getMonth() + 1);
+                const fullPct  = slot.amountDue > 0
+                  ? (slot.amountDue / maxDue) * 100
+                  : 20; // minimum visual height
+
+                return (
+                  <div
+                    key={`${slot.year}-${slot.month}`}
+                    className="group flex flex-col items-center gap-1.5"
+                    style={{ animationDelay: `${i * 40}ms` }}
+                    title={slot.amountDue > 0
+                      ? `${slot.label} ${slot.year}: ${slot.status} — ${formatCurrency(slot.amountPaid)} / ${formatCurrency(slot.amountDue)}`
+                      : `${slot.label} ${slot.year}: No record`
+                    }
+                  >
+                    {/* Bar container */}
+                    <div
+                      className="relative w-full rounded-md overflow-hidden bg-muted"
+                      style={{ height: 56 }}
+                    >
+                      {/* Background fill (how much due relative to max) */}
+                      <div
+                        className="absolute bottom-0 left-0 right-0 bg-muted-foreground/10 rounded-md"
+                        style={{ height: `${fullPct}%` }}
+                      />
+                      {/* Paid fill */}
+                      {slot.status !== 'none' && slot.amountDue > 0 && (
+                        <div
+                          className={cn(
+                            'absolute bottom-0 left-0 right-0 rounded-md transition-all duration-700',
+                            STATUS_BAR[slot.status],
+                          )}
+                          style={{
+                            height: `${Math.max(8, (fullPct * (barPct / 100)))}%`,
+                          }}
+                        />
+                      )}
+                      {/* Status icon */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <Icon className={cn('h-3.5 w-3.5', STATUS_TEXT[slot.status])} />
+                      </div>
+                      {/* Current-month ring */}
+                      {isNow && (
+                        <div className="absolute inset-0 rounded-md ring-2 ring-primary ring-offset-1" />
+                      )}
+                    </div>
+
+                    {/* Month label */}
+                    <span className={cn(
+                      'text-[9px] font-semibold',
+                      isNow ? 'text-primary' : 'text-muted-foreground',
+                    )}>
+                      {slot.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Legend */}
+            <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground justify-center">
+              {([
+                ['PAID',    'Paid',    'bg-emerald-500'],
+                ['PARTIAL', 'Partial', 'bg-amber-400'],
+                ['PENDING', 'Pending', 'bg-slate-300'],
+                ['none',    'No record', 'bg-muted'],
+              ] as const).map(([, label, cls]) => (
+                <span key={label} className="flex items-center gap-1.5">
+                  <span className={cn('h-2.5 w-2.5 rounded-sm', cls)} />
+                  {label}
+                </span>
+              ))}
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-sm border-2 border-primary bg-transparent" />
+                Current
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

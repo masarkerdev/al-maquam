@@ -1,0 +1,711 @@
+/**
+ * Contribution service
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Business rule (Foundation policy):
+ *   MONTHLY_RATE = 5 000 BDT  (fixed, applies to every active member)
+ *   Expected total = Months Since Joining × 5 000
+ *
+ * "Months Since Joining" is the number of complete calendar months from the
+ * member's join month up to and including the target month.
+ * Example: joined Jan 2024, calculating for Mar 2024 → 3 months → 15 000 BDT
+ */
+
+import {
+  ActivityAction,
+  ContributionStatus,
+  PaymentMethod,
+  Prisma,
+} from '@prisma/client';
+import { prisma }      from '../../config/prisma';
+import { AppError }    from '../../utils/AppError';
+import { getPagination, buildMeta } from '../../utils/pagination';
+import { logActivity } from '../../utils/activityLog';
+import type {
+  AddContributionInput,
+  GenerateInput,
+  PayInput,
+  UpdateContributionInput,
+} from './contribution.schema';
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+
+export const MONTHLY_RATE = 5_000; // BDT
+
+const MONTH_NAMES = [
+  'January','February','March','April','May','June',
+  'July','August','September','October','November','December',
+];
+
+// ── Pure helpers ──────────────────────────────────────────────────────────────
+
+/**
+ * Number of calendar months from the member's join month to toYear/toMonth
+ * (both endpoints inclusive).
+ * Returns 0 if toYear/toMonth is before the join month.
+ */
+export function monthsElapsed(joinDate: Date, toYear: number, toMonth: number): number {
+  const jYear  = joinDate.getFullYear();
+  const jMonth = joinDate.getMonth() + 1; // convert 0-based → 1-based
+  return Math.max(0, (toYear - jYear) * 12 + (toMonth - jMonth) + 1);
+}
+
+/**
+ * Expected total contribution in BDT for a member up to a given month.
+ * Expected = monthsElapsed × MONTHLY_RATE
+ */
+export function expectedAmount(joinDate: Date, toYear: number, toMonth: number): number {
+  return monthsElapsed(joinDate, toYear, toMonth) * MONTHLY_RATE;
+}
+
+/** Derive ContributionStatus from paid vs. due amounts. */
+function deriveStatus(paid: number, due: number): ContributionStatus {
+  if (paid <= 0)       return ContributionStatus.PENDING;
+  if (paid <  due)     return ContributionStatus.PARTIAL;
+  return ContributionStatus.PAID;
+}
+
+/** Last calendar day of a given year/month. */
+function lastDayOfMonth(year: number, month: number): Date {
+  return new Date(year, month, 0); // day-0 of next month = last day of this month
+}
+
+// ── Member-include shapes ─────────────────────────────────────────────────────
+
+const MEMBER_CARD = {
+  select: {
+    id:           true,
+    membershipNo: true,
+    fullName:     true,
+    phone:        true,
+    email:        true,
+    joinDate:     true,
+  },
+} as const;
+
+// ── Service ───────────────────────────────────────────────────────────────────
+
+export const contributionService = {
+
+  // ──────────────────────────── Add single contribution ──────────────────────
+
+  /**
+   * Create one contribution row for a specific member + period.
+   * The unique constraint (member, year, month) prevents duplicates.
+   * amountDue defaults to MONTHLY_RATE; admin can override.
+   */
+  async add(input: AddContributionInput, recordedById: string) {
+    // Verify member exists and is active
+    const member = await prisma.memberProfile.findFirst({
+      where: { id: input.memberId, deletedAt: null },
+      select: { id: true, fullName: true, status: true, joinDate: true },
+    });
+    if (!member) throw AppError.notFound('Member not found');
+
+    // Guard: member must have joined on or before the target period
+    const joinYear  = member.joinDate.getFullYear();
+    const joinMonth = member.joinDate.getMonth() + 1;
+    if (
+      input.periodYear < joinYear ||
+      (input.periodYear === joinYear && input.periodMonth < joinMonth)
+    ) {
+      throw AppError.badRequest(
+        `Member joined in ${MONTH_NAMES[joinMonth - 1]} ${joinYear} — ` +
+        `cannot add a contribution for an earlier period`,
+      );
+    }
+
+    const contribution = await prisma.contribution.create({
+      data: {
+        memberId:     input.memberId,
+        periodYear:   input.periodYear,
+        periodMonth:  input.periodMonth,
+        amountDue:    input.amountDue ?? MONTHLY_RATE,
+        amountPaid:   0,
+        status:       ContributionStatus.PENDING,
+        note:         input.note,
+        recordedById,
+      },
+      include: { member: MEMBER_CARD },
+    });
+
+    await logActivity({
+      userId: recordedById,
+      action: ActivityAction.CREATE,
+      entity: 'Contribution',
+      entityId: contribution.id,
+      changes: { period: `${input.periodYear}-${input.periodMonth}`, memberId: input.memberId },
+    });
+
+    return contribution;
+  },
+
+  // ─────────────────────────── Bulk generate for a month ─────────────────────
+
+  /**
+   * Generate one contribution row (5 000 BDT) for every ACTIVE member
+   * whose joinDate is on or before the last day of the target month.
+   * Idempotent: rows that already exist are silently skipped.
+   */
+  async generate(input: GenerateInput, recordedById: string) {
+    const rate       = input.amountDue ?? MONTHLY_RATE;
+    const periodEnd  = lastDayOfMonth(input.year, input.month);
+
+    const members = await prisma.memberProfile.findMany({
+      where: {
+        status:    'ACTIVE',
+        deletedAt: null,
+        joinDate:  { lte: periodEnd },
+      },
+      select: { id: true },
+    });
+
+    if (members.length === 0) {
+      return { created: 0, skipped: 0, rate, eligible: 0 };
+    }
+
+    const data = members.map((m) => ({
+      memberId:    m.id,
+      periodYear:  input.year,
+      periodMonth: input.month,
+      amountDue:   rate,
+      recordedById,
+    }));
+
+    const result = await prisma.contribution.createMany({ data, skipDuplicates: true });
+
+    await logActivity({
+      userId: recordedById,
+      action: ActivityAction.CREATE,
+      entity: 'Contribution',
+      changes: {
+        period:  `${input.year}-${input.month}`,
+        created: result.count,
+        rate,
+      },
+    });
+
+    return {
+      created:  result.count,
+      skipped:  members.length - result.count,
+      rate,
+      eligible: members.length,
+    };
+  },
+
+  // ────────────────────────────────── List ───────────────────────────────────
+
+  async list(query: Record<string, unknown>) {
+    const { skip, take, page, limit } = getPagination(query);
+    const where: Prisma.ContributionWhereInput = {};
+
+    if (query.year)     where.periodYear  = Number(query.year);
+    if (query.month)    where.periodMonth = Number(query.month);
+    if (query.status)   where.status      = query.status as ContributionStatus;
+    if (query.memberId) where.memberId    = String(query.memberId);
+    if (query.unpaid === 'true') {
+      where.status = { in: [ContributionStatus.PENDING, ContributionStatus.PARTIAL] };
+    }
+    if (query.unpaid === 'false') {
+      where.status = ContributionStatus.PAID;
+    }
+
+    const [items, total] = await Promise.all([
+      prisma.contribution.findMany({
+        where,
+        skip,
+        take,
+        orderBy: [{ periodYear: 'desc' }, { periodMonth: 'desc' }, { createdAt: 'desc' }],
+        include: { member: MEMBER_CARD },
+      }),
+      prisma.contribution.count({ where }),
+    ]);
+
+    return { items, meta: buildMeta(total, page, limit) };
+  },
+
+  // ─────────────────────────────── Get by ID ────────────────────────────────
+
+  async getById(id: string) {
+    const c = await prisma.contribution.findUnique({
+      where:   { id },
+      include: { member: MEMBER_CARD },
+    });
+    if (!c) throw AppError.notFound('Contribution not found');
+    return c;
+  },
+
+  // ───────────────────────────── Record payment ─────────────────────────────
+
+  /**
+   * Accumulate a payment against an outstanding contribution.
+   * amountPaid grows on each call; status is auto-derived.
+   * Overpayments are capped at amountDue (surplus noted in activity log).
+   */
+  async pay(id: string, input: PayInput, userId: string) {
+    const current = await this.getById(id);
+
+    if (current.status === ContributionStatus.WAIVED) {
+      throw AppError.conflict('This contribution has been waived — no payment needed');
+    }
+    if (current.status === ContributionStatus.PAID) {
+      throw AppError.conflict('This contribution is already fully paid');
+    }
+
+    const due       = Number(current.amountDue);
+    const prevPaid  = Number(current.amountPaid);
+    const rawTotal  = prevPaid + input.amount;
+    const newPaid   = Math.min(rawTotal, due);   // cap at due
+    const surplus   = rawTotal - newPaid;         // > 0 if overpaid
+    const status    = deriveStatus(newPaid, due);
+
+    const updated = await prisma.contribution.update({
+      where: { id },
+      data: {
+        amountPaid:    newPaid,
+        status,
+        paidAt:        input.paidAt ?? new Date(),
+        paymentMethod: input.paymentMethod,
+        referenceNo:   input.referenceNo,
+        note:          input.note,
+        recordedById:  userId,
+      },
+      include: { member: MEMBER_CARD },
+    });
+
+    await logActivity({
+      userId,
+      action:   ActivityAction.UPDATE,
+      entity:   'Contribution',
+      entityId: id,
+      changes: {
+        event:        'payment',
+        amount:       input.amount,
+        newAmountPaid: newPaid,
+        status,
+        ...(surplus > 0 ? { surplus, note: 'Payment capped at amount due' } : {}),
+      },
+    });
+
+    return { ...updated, surplus };
+  },
+
+  // ──────────────────────────── Admin edit ──────────────────────────────────
+
+  /**
+   * Direct edit of a contribution row. Re-derives status from the final
+   * amountDue / amountPaid values.
+   * Waived contributions cannot be edited — waive is final.
+   */
+  async update(id: string, input: UpdateContributionInput) {
+    const current = await this.getById(id);
+
+    if (current.status === ContributionStatus.WAIVED) {
+      throw AppError.conflict(
+        'Waived contributions cannot be edited. Restore it first by creating a new record.',
+      );
+    }
+
+    const newDue  = input.amountDue  !== undefined ? input.amountDue  : Number(current.amountDue);
+    const newPaid = input.amountPaid !== undefined ? input.amountPaid : Number(current.amountPaid);
+    const status  = deriveStatus(Math.min(newPaid, newDue), newDue);
+
+    const updated = await prisma.contribution.update({
+      where: { id },
+      data: {
+        ...(input.amountDue    !== undefined ? { amountDue:    input.amountDue    } : {}),
+        ...(input.amountPaid   !== undefined ? { amountPaid:   input.amountPaid   } : {}),
+        ...(input.paymentMethod             ? { paymentMethod: input.paymentMethod } : {}),
+        ...(input.referenceNo  !== undefined ? { referenceNo:  input.referenceNo  } : {}),
+        ...(input.note         !== undefined ? { note:         input.note         } : {}),
+        ...(input.paidAt       !== undefined ? { paidAt:       input.paidAt       } : {}),
+        status,
+      },
+      include: { member: MEMBER_CARD },
+    });
+
+    await logActivity({
+      action: ActivityAction.UPDATE, entity: 'Contribution', entityId: id,
+      changes: { ...input, status },
+    });
+
+    return updated;
+  },
+
+  // ──────────────────────────────── Waive ──────────────────────────────────
+
+  /**
+   * Mark a contribution as WAIVED (Foundation policy exception).
+   * Can only waive PENDING or PARTIAL contributions.
+   * Separation of duties: enforced in route (ACCOUNTANT/SUPER_ADMIN only).
+   */
+  async waive(id: string, reason: string | undefined, userId: string) {
+    const current = await this.getById(id);
+
+    if (current.status === ContributionStatus.PAID) {
+      throw AppError.conflict('Cannot waive a fully-paid contribution');
+    }
+    if (current.status === ContributionStatus.WAIVED) {
+      throw AppError.conflict('This contribution is already waived');
+    }
+
+    const updated = await prisma.contribution.update({
+      where: { id },
+      data: {
+        status:       ContributionStatus.WAIVED,
+        note:         reason ? `[WAIVED] ${reason}` : '[WAIVED]',
+        recordedById: userId,
+      },
+      include: { member: MEMBER_CARD },
+    });
+
+    await logActivity({
+      userId,
+      action:   ActivityAction.UPDATE,
+      entity:   'Contribution',
+      entityId: id,
+      changes:  { event: 'waived', reason },
+    });
+
+    return updated;
+  },
+
+  // ──────────────────────────────── Delete ──────────────────────────────────
+
+  /**
+   * Hard-delete a contribution record.
+   * Guard: cannot delete a PAID contribution (financial record integrity).
+   * SUPER_ADMIN only (enforced in route).
+   */
+  async remove(id: string, userId: string) {
+    const current = await this.getById(id);
+
+    if (current.status === ContributionStatus.PAID) {
+      throw AppError.conflict(
+        'Paid contributions cannot be deleted — waive or adjust instead.',
+      );
+    }
+
+    await prisma.contribution.delete({ where: { id } });
+
+    await logActivity({
+      userId,
+      action:   ActivityAction.DELETE,
+      entity:   'Contribution',
+      entityId: id,
+      changes: {
+        period: `${current.periodYear}-${current.periodMonth}`,
+        member: (current.member as { fullName?: string })?.fullName,
+      },
+    });
+  },
+
+  // ──────────────────────── Monthly report ──────────────────────────────────
+
+  /**
+   * Comprehensive report for one calendar month.
+   *
+   * For each active member who should have a contribution in the period:
+   *   • Shows their contribution record if it exists
+   *   • Shows null (not generated) if no record was created yet
+   *   • Computes per-row outstanding balance
+   *
+   * Summary section aggregates totals, collection rate, status breakdown.
+   */
+  async monthlyReport(year: number, month: number) {
+    const periodEnd = lastDayOfMonth(year, month);
+
+    const [members, contributions] = await Promise.all([
+      // All active members who joined on or before this month
+      prisma.memberProfile.findMany({
+        where: {
+          status:    'ACTIVE',
+          deletedAt: null,
+          joinDate:  { lte: periodEnd },
+        },
+        orderBy: { membershipNo: 'asc' },
+        select: {
+          id:           true,
+          membershipNo: true,
+          fullName:     true,
+          phone:        true,
+          email:        true,
+          joinDate:     true,
+        },
+      }),
+      // All contribution records for this period
+      prisma.contribution.findMany({
+        where: { periodYear: year, periodMonth: month },
+        select: {
+          id:            true,
+          memberId:      true,
+          amountDue:     true,
+          amountPaid:    true,
+          status:        true,
+          paidAt:        true,
+          paymentMethod: true,
+          referenceNo:   true,
+          note:          true,
+          createdAt:     true,
+        },
+      }),
+    ]);
+
+    // O(1) lookup: memberId → contribution
+    const contribMap = new Map(contributions.map((c) => [c.memberId, c]));
+
+    // Build per-member entries
+    const entries = members.map((m) => {
+      const contribution = contribMap.get(m.id) ?? null;
+      const amountDue    = contribution ? Number(contribution.amountDue) : MONTHLY_RATE;
+      const amountPaid   = contribution ? Number(contribution.amountPaid) : 0;
+      return {
+        member:       m,
+        contribution: contribution
+          ? { ...contribution, amountDue, amountPaid }
+          : null,
+        outstanding: Math.max(0, amountDue - amountPaid),
+      };
+    });
+
+    // ── Summary ──────────────────────────────────────────────────────────────
+    const byStatus = { PAID: 0, PARTIAL: 0, PENDING: 0, WAIVED: 0, NOT_GENERATED: 0 };
+    let totalCollected = 0;
+
+    for (const e of entries) {
+      totalCollected += e.contribution ? Number(e.contribution.amountPaid) : 0;
+      if (!e.contribution)                             byStatus.NOT_GENERATED++;
+      else if (e.contribution.status === 'PAID')       byStatus.PAID++;
+      else if (e.contribution.status === 'PARTIAL')    byStatus.PARTIAL++;
+      else if (e.contribution.status === 'PENDING')    byStatus.PENDING++;
+      else if (e.contribution.status === 'WAIVED')     byStatus.WAIVED++;
+    }
+
+    const totalDue        = members.length * MONTHLY_RATE;
+    const totalOutstanding = totalDue - totalCollected;
+    const collectionRate  = totalDue > 0
+      ? Math.round((totalCollected / totalDue) * 10_000) / 100
+      : 0;
+
+    return {
+      period: {
+        year,
+        month,
+        monthName: MONTH_NAMES[month - 1],
+        label:     `${MONTH_NAMES[month - 1]} ${year}`,
+      },
+      ratePerMember: MONTHLY_RATE,
+      summary: {
+        totalMembers:   members.length,
+        ...byStatus,
+        totalDue,
+        totalCollected,
+        totalOutstanding,
+        collectionRate, // percentage, e.g. 87.50
+      },
+      entries,
+    };
+  },
+
+  // ──────────────────────────── Due summary ─────────────────────────────────
+
+  /**
+   * Cumulative due calculation for every active member up to a target month.
+   *
+   * For each member:
+   *   Expected = monthsElapsed(joinDate, toYear, toMonth) × 5 000
+   *   Outstanding = Expected − totalPaid (floored at 0)
+   *
+   * Optionally filter by derived status: OVERDUE | PARTIAL | CLEAR
+   */
+  async dueSummary(
+    upToYear?: number,
+    upToMonth?: number,
+    filterStatus?: 'OVERDUE' | 'PARTIAL' | 'CLEAR',
+  ) {
+    const now    = new Date();
+    const toYear  = upToYear  ?? now.getFullYear();
+    const toMonth = upToMonth ?? (now.getMonth() + 1);
+
+    const [members, paymentAgg] = await Promise.all([
+      prisma.memberProfile.findMany({
+        where:   { status: 'ACTIVE', deletedAt: null },
+        orderBy: { membershipNo: 'asc' },
+        select: {
+          id:           true,
+          membershipNo: true,
+          fullName:     true,
+          phone:        true,
+          joinDate:     true,
+          status:       true,
+        },
+      }),
+      // Per-member: total paid and latest paidAt
+      prisma.contribution.groupBy({
+        by:   ['memberId'],
+        _sum: { amountPaid: true },
+        _max: { paidAt: true },
+      }),
+    ]);
+
+    const payMap = new Map(
+      paymentAgg.map((p) => [
+        p.memberId,
+        {
+          totalPaid:       Number(p._sum.amountPaid ?? 0),
+          lastPaymentDate: p._max.paidAt ?? null,
+        },
+      ]),
+    );
+
+    const memberRows = members.map((m) => {
+      const elapsed       = monthsElapsed(m.joinDate, toYear, toMonth);
+      const expectedTotal = elapsed * MONTHLY_RATE;
+      const { totalPaid = 0, lastPaymentDate = null } = payMap.get(m.id) ?? {};
+      const outstanding   = Math.max(0, expectedTotal - totalPaid);
+
+      const dueStatus: 'OVERDUE' | 'PARTIAL' | 'CLEAR' =
+        outstanding === 0          ? 'CLEAR'   :
+        totalPaid    > 0           ? 'PARTIAL'  :
+                                     'OVERDUE';
+
+      return {
+        member: m,
+        monthsElapsed:   elapsed,
+        expectedTotal,
+        totalPaid,
+        outstanding,
+        lastPaymentDate,
+        status:          dueStatus,
+      };
+    });
+
+    // Optional status filter
+    const filtered = filterStatus
+      ? memberRows.filter((r) => r.status === filterStatus)
+      : memberRows;
+
+    // Totals
+    const totals = filtered.reduce(
+      (acc, r) => ({
+        expectedTotal: acc.expectedTotal + r.expectedTotal,
+        totalPaid:     acc.totalPaid     + r.totalPaid,
+        outstanding:   acc.outstanding   + r.outstanding,
+      }),
+      { expectedTotal: 0, totalPaid: 0, outstanding: 0 },
+    );
+
+    return {
+      asOf: {
+        year: toYear,
+        month: toMonth,
+        monthName: MONTH_NAMES[toMonth - 1],
+        label: `${MONTH_NAMES[toMonth - 1]} ${toYear}`,
+      },
+      ratePerMonth: MONTHLY_RATE,
+      filter:       filterStatus ?? 'ALL',
+      members:      filtered,
+      totals: {
+        ...totals,
+        collectionRate: totals.expectedTotal > 0
+          ? Math.round((totals.totalPaid / totals.expectedTotal) * 10_000) / 100
+          : 0,
+      },
+    };
+  },
+
+  // ─────────────────────── Individual member due ────────────────────────────
+
+  /**
+   * Full due breakdown for a single member:
+   *   • Expected total (months × 5 000)
+   *   • Actual total paid (all contributions)
+   *   • Outstanding = Expected − Paid
+   *   • List of all unpaid/partial contribution records
+   */
+  async memberDue(memberId: string, upToYear?: number, upToMonth?: number) {
+    const now    = new Date();
+    const toYear  = upToYear  ?? now.getFullYear();
+    const toMonth = upToMonth ?? (now.getMonth() + 1);
+
+    const member = await prisma.memberProfile.findFirst({
+      where:  { id: memberId, deletedAt: null },
+      select: { id: true, membershipNo: true, fullName: true, phone: true, joinDate: true, status: true },
+    });
+    if (!member) throw AppError.notFound('Member not found');
+
+    const [payAgg, unpaidContributions] = await Promise.all([
+      prisma.contribution.aggregate({
+        where: { memberId },
+        _sum:  { amountDue: true, amountPaid: true },
+        _count: { _all: true },
+      }),
+      prisma.contribution.findMany({
+        where:   { memberId, status: { in: ['PENDING', 'PARTIAL'] } },
+        orderBy: [{ periodYear: 'asc' }, { periodMonth: 'asc' }],
+        select: {
+          id: true, periodYear: true, periodMonth: true,
+          amountDue: true, amountPaid: true, status: true, paidAt: true,
+        },
+      }),
+    ]);
+
+    const elapsed        = monthsElapsed(member.joinDate, toYear, toMonth);
+    const expectedTotal  = elapsed * MONTHLY_RATE;
+    const totalPaid      = Number(payAgg._sum.amountPaid ?? 0);
+    const outstanding    = Math.max(0, expectedTotal - totalPaid);
+
+    return {
+      member,
+      asOf: {
+        year: toYear,
+        month: toMonth,
+        label: `${MONTH_NAMES[toMonth - 1]} ${toYear}`,
+      },
+      ratePerMonth:   MONTHLY_RATE,
+      monthsElapsed:  elapsed,
+      expectedTotal,
+      totalPaid,
+      outstanding,
+      contributionCount: payAgg._count._all,
+      unpaidContributions: unpaidContributions.map((c) => ({
+        ...c,
+        amountDue:  Number(c.amountDue),
+        amountPaid: Number(c.amountPaid),
+        balance:    Number(c.amountDue) - Number(c.amountPaid),
+        label:      `${MONTH_NAMES[Number(c.periodMonth) - 1]} ${c.periodYear}`,
+      })),
+    };
+  },
+
+  // ───────────────────────────── Defaulters ─────────────────────────────────
+
+  /**
+   * Members with PENDING or PARTIAL contributions.
+   * Optionally filtered to a specific year/month.
+   */
+  async defaulters(year?: number, month?: number) {
+    const where: Prisma.ContributionWhereInput = {
+      status: { in: [ContributionStatus.PENDING, ContributionStatus.PARTIAL] },
+    };
+    if (year)  where.periodYear  = year;
+    if (month) where.periodMonth = month;
+
+    const items = await prisma.contribution.findMany({
+      where,
+      orderBy: [{ periodYear: 'desc' }, { periodMonth: 'desc' }],
+      include: {
+        member: {
+          select: { id: true, membershipNo: true, fullName: true, phone: true, email: true },
+        },
+      },
+    });
+
+    return items.map((c) => ({
+      ...c,
+      amountDue:   Number(c.amountDue),
+      amountPaid:  Number(c.amountPaid),
+      outstanding: Number(c.amountDue) - Number(c.amountPaid),
+      periodLabel: `${MONTH_NAMES[c.periodMonth - 1]} ${c.periodYear}`,
+    }));
+  },
+};

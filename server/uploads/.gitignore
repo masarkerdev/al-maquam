@@ -1,0 +1,6 @@
+# Ignore uploaded files — store them in S3/CDN in production
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
