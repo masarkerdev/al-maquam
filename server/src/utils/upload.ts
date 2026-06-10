@@ -29,9 +29,14 @@ const OUTPUT_SIZE   = 400;              // square output px
 const OUTPUT_QUALITY = 82;             // JPEG quality
 
 // Ensure directories exist at startup
-[PHOTOS_DIR, TEMP_DIR].forEach((dir) => {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-});
+// Vercel serverless এ filesystem নেই — try/catch দিয়ে ignore করো
+try {
+  [PHOTOS_DIR, TEMP_DIR].forEach((dir) => {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  });
+} catch {
+  // Vercel/serverless environment — no persistent filesystem, skip
+}
 
 // ── Multer config ─────────────────────────────────────────────────────────────
 
