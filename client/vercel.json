@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://BACKEND_URL_HERE.vercel.app/api/:path*"
+      "destination": "https://al-maquam.vercel.app/api/:path*"
     }
   ]
 }
