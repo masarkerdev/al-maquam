@@ -108,7 +108,7 @@ export function MemberWiseReportPage() {
           { key: 'collectionRate', header: 'Rate %',       align: 'center',
             render: v => <span className={`font-semibold ${RATE_COLOR(Number(v))}`}>{v}%</span> },
         ]}
-        rows={rows}
+        rows={rows as unknown as Record<string, unknown>[]}
         loading={isLoading}
         rowKey={r => r.membershipNo}
       />

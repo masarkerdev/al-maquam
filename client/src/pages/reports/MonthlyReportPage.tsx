@@ -121,7 +121,7 @@ export function MonthlyReportPage() {
           { key: 'paidAt',       header: 'Paid On', render: v=>v||'—' },
           { key: 'paymentMethod',header: 'Method',  render: v=>v||'—' },
         ]}
-        rows={rows}
+        rows={rows as unknown as Record<string, unknown>[]}
         loading={isLoading}
         rowKey={r=>r.membershipNo}
       />

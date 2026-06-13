@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Users, CreditCard, Receipt, HandHeart,
+  LayoutDashboard, Users, CreditCard, Receipt, Heart,
   Bell, CalendarDays, BarChart3, Settings, ShieldCheck,
   ChevronLeft, ChevronRight, LogOut, Layers,
 } from 'lucide-react';
@@ -37,7 +37,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Contributions', href: '/contributions', icon: CreditCard,  roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Expenses',      href: '/expenses',      icon: Receipt,     roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
-      { label: 'Donations',     href: '/donations',     icon: HandHeart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Donations',     href: '/donations',     icon: Heart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
     ],
   },
   {

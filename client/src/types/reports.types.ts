@@ -1,4 +1,5 @@
 export interface MemberWiseRow {
+  [key: string]: unknown;
   membershipNo:   string;
   fullName:       string;
   phone:          string;
@@ -20,6 +21,7 @@ export interface MemberWiseReport {
 }
 
 export interface MonthlyRow {
+  [key: string]: unknown;
   membershipNo:  string;
   fullName:      string;
   phone:         string;
@@ -42,10 +44,12 @@ export interface MonthlyReport {
 }
 
 export interface YearlyMonthRow {
+  [key: string]: unknown;
   month: number; monthName: string; due: number; paid: number;
   outstanding: number; count: number; collectionRate: number;
 }
 export interface YearlyMemberRow {
+  [key: string]: unknown;
   membershipNo: string; fullName: string; totalDue: number;
   totalPaid: number; outstanding: number; paidMonths: number; collectionRate: number;
 }
@@ -58,6 +62,7 @@ export interface YearlyReport {
 }
 
 export interface ExpenseRow {
+  [key: string]: unknown;
   id: string; expenseDate: string; category: string; title: string;
   description: string; amount: number; status: string;
   requestedBy: string; approvedBy: string; approvedAt: string;
@@ -71,6 +76,7 @@ export interface ExpenseReport {
 }
 
 export interface DueRow {
+  [key: string]: unknown;
   membershipNo:  string; fullName: string; phone: string; email: string;
   joinDate:      string; monthsElapsed: number; expectedTotal: number;
   totalPaid:     number; outstanding: number; lastPaidAt: string;

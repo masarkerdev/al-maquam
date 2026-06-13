@@ -123,7 +123,7 @@ export function DueReportPage() {
               render: v=><span className="rounded-full bg-red-100 text-red-700 px-2 text-xs font-semibold">{v}</span> },
             { key: 'lastPaidAt',     header: 'Last Paid',   render: v=>v||<span className="text-muted-foreground">Never</span> },
           ]}
-          rows={rows}
+          rows={rows as unknown as Record<string, unknown>[]}
           loading={isLoading}
           rowKey={r=>r.membershipNo}
         />

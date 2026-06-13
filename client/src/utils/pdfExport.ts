@@ -93,7 +93,7 @@ export function exportToPdf(opts: PdfExportOptions) {
 
   // Summary rows
   if (opts.summaryRows?.length) {
-    const fy = (doc as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
+    const fy = ((doc as unknown) as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
     opts.summaryRows.forEach((s, i) => {
       const yy = fy + i * 7;
       doc.setFillColor(...C_FOOT_B);

@@ -2,7 +2,7 @@
  * Due Contributions — PENDING and PARTIAL rows.
  * Shows period, amount owed, amount paid so far, outstanding balance, and status badge.
  */
-import { AlertCircle, Clock, TriangleAlert } from 'lucide-react';
+import { AlertCircle, Clock, AlertTriangle } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { MemberContribution } from '@/types/dashboard.types';
 
@@ -28,7 +28,7 @@ const STATUS_CONFIG = {
   PARTIAL: {
     badge: 'bg-amber-100 text-amber-700 border-amber-200',
     row:   'bg-amber-50/30',
-    icon:  TriangleAlert,
+    icon:  AlertTriangle,
     iconCls: 'text-amber-500',
     label: 'Partial',
   },

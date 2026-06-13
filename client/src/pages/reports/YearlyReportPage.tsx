@@ -94,7 +94,7 @@ export function YearlyReportPage() {
             { key: 'outstanding',    header: 'Outstanding', align: 'right', render: v=>Number(v)>0?<span className="text-amber-700">{formatCurrency(Number(v))}</span>:<span className="text-muted-foreground">—</span> },
             { key: 'collectionRate', header: 'Rate %',      align: 'center', render: v=><span className={`font-semibold ${RATE_CLS(Number(v))}`}>{v}%</span> },
           ]}
-          rows={data?.monthlyRows ?? []}
+          rows={(data?.monthlyRows ?? []) as unknown as Record<string, unknown>[]}
           loading={isLoading}
           rowKey={r=>String(r.month)}
         />
@@ -112,7 +112,7 @@ export function YearlyReportPage() {
             { key: 'paidMonths',    header: 'Paid Months', align: 'center' },
             { key: 'collectionRate',header: 'Rate %',      align: 'center', render: v=><span className={`font-semibold ${RATE_CLS(Number(v))}`}>{v}%</span> },
           ]}
-          rows={data?.memberRows ?? []}
+          rows={(data?.memberRows ?? []) as unknown as Record<string, unknown>[]}
           loading={isLoading}
           rowKey={r=>String(r.membershipNo)}
         />

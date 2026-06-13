@@ -110,7 +110,7 @@ export function ExpenseReportPage() {
           { key: 'approvedBy',  header: 'Approved By', render: v=>v||'—' },
           { key: 'approvedAt',  header: 'Approved On', render: v=>v||'—' },
         ]}
-        rows={rows}
+        rows={rows as unknown as Record<string, unknown>[]}
         loading={isLoading}
         rowKey={r=>r.id}
         landscape

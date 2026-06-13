@@ -6,7 +6,7 @@
  * covering the last 12 calendar months.
  */
 import { cn, formatCurrency } from '@/lib/utils';
-import { CheckCircle2, Clock, TriangleAlert, Minus } from 'lucide-react';
+import { CheckCircle2, Clock, AlertTriangle, Minus } from 'lucide-react';
 import type { MemberContribution } from '@/types/dashboard.types';
 
 const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -32,7 +32,7 @@ const STATUS_BAR: Record<SlotStatus, string> = {
 
 const STATUS_ICON: Record<SlotStatus, React.ElementType> = {
   PAID:    CheckCircle2,
-  PARTIAL: TriangleAlert,
+  PARTIAL: AlertTriangle,
   PENDING: Clock,
   WAIVED:  CheckCircle2,
   none:    Minus,
