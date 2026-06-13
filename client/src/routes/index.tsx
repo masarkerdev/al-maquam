@@ -10,6 +10,7 @@ import { ResetPasswordPage }   from '@/pages/auth/ResetPasswordPage';
 // App pages (lazy placeholders — swap for real pages as you build them)
 import { DashboardPage }       from '@/pages/dashboard/DashboardPage';
 import { ReportsPage }         from '@/pages/reports/ReportsPage';
+import { MembersPage }         from '@/pages/members/MembersPage';
 
 // Placeholder for unbuilt pages
 function ComingSoon({ name }: { name: string }) {
@@ -50,7 +51,7 @@ export const router = createBrowserRouter([
       {
         element: <Layout />,
         children: [
-          { path: '/members',          element: <ComingSoon name="Members" /> },
+          { path: '/members',          element: <MembersPage /> },
           { path: '/members/:id',      element: <ComingSoon name="Member Profile" /> },
           { path: '/contributions',    element: <ComingSoon name="Contributions" /> },
           { path: '/expenses',         element: <ComingSoon name="Expenses" /> },
