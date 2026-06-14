@@ -43,7 +43,7 @@ function AddUserModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: 
   const { data: membersData } = useQuery({
     queryKey: ['members-all'],
     queryFn: async () => {
-      const { data } = await apiClient.get('/members', { params: { limit: '200', status: 'ACTIVE' } });
+      const { data } = await apiClient.get('/members', { params: { limit: '100' } });
       return data.data as Member[];
     },
   });
