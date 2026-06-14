@@ -13,6 +13,7 @@ import { ReportsPage }         from '@/pages/reports/ReportsPage';
 import { MembersPage }         from '@/pages/members/MembersPage';
 import { ContributionsPage }   from '@/pages/contributions/ContributionsPage';
 import { ExpensesPage }        from '@/pages/expenses/ExpensesPage';
+import { DonationsPage }       from '@/pages/donations/DonationsPage';
 
 // Placeholder for unbuilt pages
 function ComingSoon({ name }: { name: string }) {
@@ -57,7 +58,7 @@ export const router = createBrowserRouter([
           { path: '/members/:id',      element: <ComingSoon name="Member Profile" /> },
           { path: '/contributions',    element: <ContributionsPage /> },
           { path: '/expenses',         element: <ExpensesPage /> },
-          { path: '/donations',        element: <ComingSoon name="Donations" /> },
+          { path: '/donations',        element: <DonationsPage /> },
           { path: '/reports',          element: <ReportsPage /> },
         ],
       },
