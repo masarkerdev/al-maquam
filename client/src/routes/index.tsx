@@ -11,6 +11,7 @@ import { ResetPasswordPage }   from '@/pages/auth/ResetPasswordPage';
 import { DashboardPage }       from '@/pages/dashboard/DashboardPage';
 import { ReportsPage }         from '@/pages/reports/ReportsPage';
 import { MembersPage }         from '@/pages/members/MembersPage';
+import { ContributionsPage }   from '@/pages/contributions/ContributionsPage';
 
 // Placeholder for unbuilt pages
 function ComingSoon({ name }: { name: string }) {
@@ -53,7 +54,7 @@ export const router = createBrowserRouter([
         children: [
           { path: '/members',          element: <MembersPage /> },
           { path: '/members/:id',      element: <ComingSoon name="Member Profile" /> },
-          { path: '/contributions',    element: <ComingSoon name="Contributions" /> },
+          { path: '/contributions',    element: <ContributionsPage /> },
           { path: '/expenses',         element: <ComingSoon name="Expenses" /> },
           { path: '/donations',        element: <ComingSoon name="Donations" /> },
           { path: '/reports',          element: <ReportsPage /> },
