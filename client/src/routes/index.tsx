@@ -15,6 +15,7 @@ import { ContributionsPage }   from '@/pages/contributions/ContributionsPage';
 import { ExpensesPage }        from '@/pages/expenses/ExpensesPage';
 import { DonationsPage }       from '@/pages/donations/DonationsPage';
 import { NoticesPage }         from '@/pages/notices/NoticesPage';
+import { MeetingsPage }        from '@/pages/meetings/MeetingsPage';
 
 // Placeholder for unbuilt pages
 function ComingSoon({ name }: { name: string }) {
@@ -42,7 +43,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: '/dashboard',    element: <DashboardPage /> },
           { path: '/notices',      element: <NoticesPage /> },
-          { path: '/meetings',     element: <ComingSoon name="Meetings" /> },
+          { path: '/meetings',     element: <MeetingsPage /> },
         ],
       },
     ],
