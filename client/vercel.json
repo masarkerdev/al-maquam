@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://al-maquam.vercel.app/api/:path*"
+    },
+    {
+      "source": "/((?!api).*)",
+      "destination": "/index.html"
     }
   ]
 }
