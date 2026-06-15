@@ -4,6 +4,7 @@
 
 import path from 'path';
 import { MemberStatus, Prisma, RoleName } from '@prisma/client';
+import { sendMail, approvalMail } from '../../utils/mailer';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
 import { hashPassword } from '../../utils/password';
@@ -544,6 +545,30 @@ export const memberService = {
         });
       }
     });
+
+    // Send approval email
+    if (member.user?.email) {
+      sendMail(approvalMail({
+        to:           member.user.email,
+        memberName:   member.fullName,
+        membershipNo: member.membershipNo,
+        loginUrl:     process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app',
+      })).catch(console.error);
+    }
+
+    // Send approval email if member has email
+    if (member.email || member.user?.email) {
+      const email = member.email ?? member.user?.email ?? '';
+      const loginUrl = process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app';
+      try {
+        await sendMail(approvalMail({
+          to:           email,
+          memberName:   member.fullName,
+          membershipNo: member.membershipNo,
+          loginUrl,
+        }));
+      } catch { /* email failure should not block approval */ }
+    }
 
     return { id, status: 'ACTIVE', message: 'Member approved successfully' };
   },

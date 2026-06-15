@@ -5,15 +5,28 @@
     {
       "src": "api/index.ts",
       "use": "@vercel/node",
-      "config": {
-        "includeFiles": ["prisma/**"]
-      }
+      "config": { "includeFiles": ["prisma/**"] }
+    },
+    {
+      "src": "api/cron/monthly-reminder.ts",
+      "use": "@vercel/node",
+      "config": { "includeFiles": ["prisma/**"] }
     }
   ],
   "routes": [
     {
+      "src": "/cron/(.*)",
+      "dest": "api/cron/$1"
+    },
+    {
       "src": "/(.*)",
       "dest": "api/index.ts"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/cron/monthly-reminder",
+      "schedule": "0 3 1 * *"
     }
   ]
 }
