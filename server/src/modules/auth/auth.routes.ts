@@ -27,6 +27,7 @@ import {
   changePasswordSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  registerSchema,
 } from './auth.schema';
 
 const router = Router();
@@ -83,6 +84,9 @@ router.post(
   validate(resetPasswordSchema),
   authController.resetPassword,
 );
+
+// Public self-registration
+router.post('/register', validate(registerSchema), authController.register);
 
 // ── Protected routes (require valid access token) ─────────────────────────────
 

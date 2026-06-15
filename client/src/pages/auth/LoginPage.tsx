@@ -216,6 +216,13 @@ export function LoginPage() {
             </button>
           </form>
 
+          <p className="text-center text-sm text-muted-foreground">
+            New member?{' '}
+            <Link to="/register" className="font-medium text-primary hover:underline">
+              Create account
+            </Link>
+          </p>
+
           {/* Demo credentials hint (remove in production) */}
           <div className="rounded-lg border border-dashed border-border bg-muted/40 p-4 text-xs text-muted-foreground space-y-1">
             <p className="font-medium text-foreground">Demo credentials</p>

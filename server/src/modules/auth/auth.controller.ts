@@ -117,4 +117,16 @@ export const authController = {
     await authService.resetPassword(token, newPassword, req.ip);
     return ok(res, null, 'Password reset successful. Please log in with your new password.');
   }),
+
+  register: asyncHandler(async (req, res) => {
+    const data = await authService.register(req.body);
+    res.status(201).json({
+      success: true,
+      message: data.message,
+      data: {
+        membershipNo: data.membershipNo,
+        fullName:     data.fullName,
+      },
+    });
+  }),
 };

@@ -174,4 +174,9 @@ export const memberController = {
     const member = await memberService.deletePhoto(req.params.id);
     return ok(res, member, 'Photo removed');
   }),
+
+  approve: asyncHandler(async (req, res) => {
+    const data = await memberService.approve(req.params.id);
+    ok(res, data, data.message);
+  }),
 };

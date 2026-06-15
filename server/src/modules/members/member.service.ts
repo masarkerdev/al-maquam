@@ -517,4 +517,34 @@ export const memberService = {
       withoutPhoto: total - withPhoto,
     };
   },
+
+  /**
+   * Approve a self-registered member.
+   * Sets member status → ACTIVE, user isActive → true.
+   */
+  async approve(id: string) {
+    const member = await prisma.memberProfile.findUnique({
+      where:   { id, deletedAt: null },
+      include: { user: true },
+    });
+
+    if (!member) throw new AppError('NOT_FOUND', 'Member not found', 404);
+    if (member.status === 'ACTIVE') throw new AppError('CONFLICT', 'Member is already active', 409);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.memberProfile.update({
+        where: { id },
+        data:  { status: 'ACTIVE' },
+      });
+
+      if (member.userId) {
+        await tx.user.update({
+          where: { id: member.userId },
+          data:  { isActive: true },
+        });
+      }
+    });
+
+    return { id, status: 'ACTIVE', message: 'Member approved successfully' };
+  },
 };  // ← closes memberService object

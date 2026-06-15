@@ -153,4 +153,16 @@ router
     memberController.deletePhoto,
   );
 
+
+/**
+ * POST /members/:id/approve — Super Admin approves a pending registration
+ * Sets member status → ACTIVE and user isActive → true
+ */
+router.post(
+  '/:id/approve',
+  requireSuperAdmin,
+  validate(memberIdSchema),
+  memberController.approve,
+);
+
 export default router;

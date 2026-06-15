@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Plus, Eye, Phone, Mail, Calendar, Users } from 'lucide-react';
+import { Search, Plus, Eye, Phone, Mail, Calendar, Users, UserCheck, Clock } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { cn, formatDate, formatCurrency, getInitials } from '@/lib/utils';
 
@@ -139,7 +139,7 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
 }
 
 // ── Member Card ───────────────────────────────────────────────────────────────
-function MemberCard({ member, onClick }: { member: Member; onClick: () => void }) {
+function MemberCard({ member, onClick, onApprove }: { member: Member; onClick: () => void; onApprove?: (id: string) => void }) {
   return (
     <div
       onClick={onClick}
@@ -186,6 +186,12 @@ function MemberCard({ member, onClick }: { member: Member; onClick: () => void }
           {formatCurrency(member.monthlyContributionAmount)}
         </span>
       </div>
+      {member.status === 'INACTIVE' && onApprove && (
+        <button onClick={e => { e.stopPropagation(); onApprove(member.id); }}
+          className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg bg-emerald-100 text-emerald-700 px-3 py-1.5 text-xs font-semibold hover:bg-emerald-200 transition-colors">
+          <UserCheck className="h-3.5 w-3.5" />Approve Member
+        </button>
+      )}
     </div>
   );
 }
@@ -196,7 +202,8 @@ export function MembersPage() {
   const [status, setStatus]     = useState('');
   const [page, setPage]         = useState(1);
   const [showAdd, setShowAdd]   = useState(false);
-  const [selected, setSelected] = useState<Member | null>(null);
+  const [selected,  setSelected]  = useState<Member | null>(null);
+  const [tab,       setTab]       = useState<'all' | 'pending'>('all');
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -213,6 +220,15 @@ export function MembersPage() {
 
   const members: Member[] = data?.data ?? [];
   const meta = data?.meta;
+
+  const handleApprove = async (id: string) => {
+    try {
+      await apiClient.post(\`/members/\${id}/approve\`);
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+    } catch (err: unknown) {
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');
+    }
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -231,6 +247,25 @@ export function MembersPage() {
           <Plus className="h-4 w-4" />
           Add Member
         </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 border-b">
+        {[
+          { id: 'all',     label: 'All Members' },
+          { id: 'pending', label: 'Pending Approval' },
+        ].map(t => (
+          <button key={t.id} onClick={() => { setTab(t.id as 'all' | 'pending'); setPage(1); }}
+            className={cn('pb-2 px-1 text-sm font-medium border-b-2 transition-colors -mb-px',
+              tab === t.id
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground')}>
+            {t.label}
+            {t.id === 'pending' && (
+              <span className="ml-2 rounded-full bg-amber-100 text-amber-700 px-1.5 py-0.5 text-[10px] font-semibold">!</span>
+            )}
+          </button>
+        ))}
       </div>
 
       {/* Filters */}
@@ -281,7 +316,7 @@ export function MembersPage() {
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {members.map(m => (
-              <MemberCard key={m.id} member={m} onClick={() => setSelected(m)} />
+              <MemberCard key={m.id} member={m} onClick={() => setSelected(m)} onApprove={tab === 'pending' ? handleApprove : undefined} />
             ))}
           </div>
 

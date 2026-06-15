@@ -306,4 +306,79 @@ export const authService = {
       ip,
     });
   },
+
+  /**
+   * Self-registration — member creates their own account.
+   * Status: INACTIVE (pending Super Admin approval)
+   * User: isActive = false (cannot login until approved)
+   */
+  async register(body: {
+    fullName: string;
+    phone:    string;
+    email:    string;
+    password: string;
+    address?: string;
+  }) {
+    const { fullName, phone, email, password, address } = body;
+
+    // Check if email already in use
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      throw new AppError('CONFLICT', 'This email is already registered', 409);
+    }
+
+    // Generate next membership number
+    const last = await prisma.memberProfile.findFirst({
+      where:   { membershipNo: { startsWith: 'AMF-' } },
+      orderBy: { membershipNo: 'desc' },
+      select:  { membershipNo: true },
+    });
+    const lastNum = last ? parseInt(last.membershipNo.replace('AMF-', '')) || 0 : 0;
+    const membershipNo = `AMF-${String(lastNum + 1).padStart(3, '0')}`;
+
+    // Get MEMBER role
+    const memberRole = await prisma.role.findUnique({ where: { name: 'MEMBER' } });
+    if (!memberRole) throw new AppError('SERVER_ERROR', 'Member role not found', 500);
+
+    const passwordHash = await hashPassword(password);
+
+    // Create member profile + user in a transaction
+    const result = await prisma.$transaction(async (tx) => {
+      const member = await tx.memberProfile.create({
+        data: {
+          membershipNo,
+          fullName,
+          phone,
+          email,
+          address: address || null,
+          joinDate: new Date(),
+          monthlyContributionAmount: 5000,
+          status: 'INACTIVE', // pending approval
+        },
+      });
+
+      const user = await tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          isActive: false, // cannot login until approved
+          roleId:   memberRole.id,
+        },
+      });
+
+      // Link user to member
+      await tx.memberProfile.update({
+        where: { id: member.id },
+        data:  { userId: user.id },
+      });
+
+      return { member, user };
+    });
+
+    return {
+      membershipNo: result.member.membershipNo,
+      fullName:     result.member.fullName,
+      message:      'Registration submitted. Please wait for admin approval.',
+    };
+  },
 };

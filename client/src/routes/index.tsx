@@ -4,6 +4,7 @@ import { Layout }         from '@/components/layout/Layout';
 
 // Auth pages
 import { LoginPage }           from '@/pages/auth/LoginPage';
+import { RegisterPage }        from '@/pages/auth/RegisterPage';
 import { ForgotPasswordPage }  from '@/pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage }   from '@/pages/auth/ResetPasswordPage';
 
@@ -17,6 +18,7 @@ import { DonationsPage }       from '@/pages/donations/DonationsPage';
 import { NoticesPage }         from '@/pages/notices/NoticesPage';
 import { MeetingsPage }        from '@/pages/meetings/MeetingsPage';
 import { UsersPage }           from '@/pages/users/UsersPage';
+import { SettingsPage }        from '@/pages/settings/SettingsPage';
 
 // Placeholder for unbuilt pages
 function ComingSoon({ name }: { name: string }) {
@@ -31,6 +33,7 @@ function ComingSoon({ name }: { name: string }) {
 export const router = createBrowserRouter([
   // ── Public routes ──────────────────────────────────────────────────────────
   { path: '/login',            element: <LoginPage /> },
+  { path: '/register',         element: <RegisterPage /> },
   { path: '/forgot-password',  element: <ForgotPasswordPage /> },
   { path: '/reset-password',   element: <ResetPasswordPage /> },
 
@@ -75,7 +78,7 @@ export const router = createBrowserRouter([
       {
         element: <Layout />,
         children: [
-          { path: '/settings', element: <ComingSoon name="Settings" /> },
+          { path: '/settings', element: <SettingsPage /> },
         ],
       },
     ],
