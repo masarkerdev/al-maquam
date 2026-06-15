@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { AlertCircle, Clock, AlertTriangle, CreditCard } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { MemberContribution } from '@/types/dashboard.types';
+import { PaymentSubmitModal } from './PaymentSubmitModal';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
