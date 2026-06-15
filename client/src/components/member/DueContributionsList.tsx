@@ -110,7 +110,6 @@ function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => voi
           <CreditCard className="h-3 w-3" />Pay Now
         </button>
       </div>
-      {payItem && <PaymentSubmitModal contribution={payItem} onClose={() => setPayItem(null)} onSuccess={() => { setPayItem(null); onSuccess?.(); }} />}
     </div>
   );
 }
