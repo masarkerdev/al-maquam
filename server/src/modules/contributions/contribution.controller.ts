@@ -176,4 +176,13 @@ export const contributionController = {
     await contributionService.remove(req.params.id, req.user!.id);
     return noContent(res, 'Contribution deleted');
   }),
+
+  submitPayment: asyncHandler(async (req, res) => {
+    const data = await contributionService.submitPayment(
+      req.params.id,
+      req.body,
+      req.user!.id,
+    );
+    ok(res, data, 'Payment submitted. Pending admin verification.');
+  }),
 };

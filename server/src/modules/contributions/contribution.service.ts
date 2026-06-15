@@ -16,6 +16,7 @@ import {
   PaymentMethod,
   Prisma,
 } from '@prisma/client';
+import { sendMail, paymentConfirmMail } from '../../utils/mailer';
 import { prisma }      from '../../config/prisma';
 import { AppError }    from '../../utils/AppError';
 import { getPagination, buildMeta } from '../../utils/pagination';
@@ -707,5 +708,47 @@ export const contributionService = {
       outstanding: Number(c.amountDue) - Number(c.amountPaid),
       periodLabel: `${MONTH_NAMES[c.periodMonth - 1]} ${c.periodYear}`,
     }));
+  },
+
+  /**
+   * Member submits payment proof (bKash/Bank reference).
+   * Sets amountPaid and status to PARTIAL, adds note with reference.
+   * Admin must verify and call pay() to fully approve.
+   */
+  async submitPayment(
+    id: string,
+    input: { amount: number; paymentMethod: string; referenceNo: string; note?: string },
+    userId: string,
+  ) {
+    const contrib = await prisma.contribution.findUnique({ where: { id } });
+    if (!contrib) throw new AppError('NOT_FOUND', 'Contribution not found', 404);
+    if (contrib.status === 'PAID') throw new AppError('CONFLICT', 'Already fully paid', 409);
+    if (contrib.status === 'WAIVED') throw new AppError('CONFLICT', 'This contribution has been waived', 409);
+
+    const outstanding = Number(contrib.amountDue) - Number(contrib.amountPaid);
+    const amount = Math.min(input.amount, outstanding);
+
+    const note = [
+      `Member submitted payment: ${input.paymentMethod}`,
+      `Reference: ${input.referenceNo}`,
+      input.note ? input.note : '',
+      '⏳ Pending admin verification',
+    ].filter(Boolean).join(' | ');
+
+    const newPaid  = Number(contrib.amountPaid) + amount;
+    const newStatus = newPaid >= Number(contrib.amountDue) ? 'PARTIAL' : 'PARTIAL';
+
+    const updated = await prisma.contribution.update({
+      where: { id },
+      data: {
+        amountPaid:    newPaid,
+        status:        newStatus,
+        paymentMethod: input.paymentMethod as never,
+        referenceNo:   input.referenceNo,
+        note,
+      },
+    });
+
+    return updated;
   },
 };

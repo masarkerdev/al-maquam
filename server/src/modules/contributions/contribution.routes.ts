@@ -156,4 +156,16 @@ router.post(
   contributionController.waive,
 );
 
+
+/**
+ * POST /contributions/:id/submit-payment
+ * Member submits payment proof — sets status to PARTIAL and adds note.
+ * Admin verifies and approves via the normal pay endpoint.
+ */
+router.post(
+  '/:id/submit-payment',
+  authGuard,
+  contributionController.submitPayment,
+);
+
 export default router;
