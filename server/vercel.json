@@ -1,40 +1,22 @@
 {
   "version": 2,
-  "installCommand": "npm install && npx --yes prisma@5.22.0 generate",
   "builds": [
     {
       "src": "api/index.ts",
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
-          "prisma/**"
-        ]
-      }
-    },
-    {
-      "src": "api/cron/monthly-reminder.ts",
-      "use": "@vercel/node",
-      "config": {
-        "includeFiles": [
-          "prisma/**"
+          "prisma/schema.prisma",
+          "node_modules/.prisma/**",
+          "node_modules/@prisma/client/**"
         ]
       }
     }
   ],
   "routes": [
     {
-      "src": "/cron/(.*)",
-      "dest": "api/cron/$1"
-    },
-    {
       "src": "/(.*)",
       "dest": "api/index.ts"
-    }
-  ],
-  "crons": [
-    {
-      "path": "/cron/monthly-reminder",
-      "schedule": "0 3 10 * *"
     }
   ]
 }
