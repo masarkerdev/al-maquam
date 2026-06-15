@@ -227,6 +227,72 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
   );
 }
 
+
+// ── Payment Detail Modal (shows member submitted reference) ──────────────────
+function PaymentDetailModal({ contribution, onClose, onPay }: {
+  contribution: Contribution;
+  onClose: () => void;
+  onPay: () => void;
+}) {
+  const isPending = contribution.note?.includes('Member submitted payment');
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-lg font-semibold">Contribution Details</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="space-y-2 rounded-xl bg-muted/30 p-4">
+            {[
+              { label: 'Member',   value: contribution.member.fullName },
+              { label: 'Period',   value: `${MONTH_NAMES[contribution.periodMonth-1]} ${contribution.periodYear}` },
+              { label: 'Due',      value: formatCurrency(contribution.amountDue) },
+              { label: 'Paid',     value: formatCurrency(contribution.amountPaid) },
+              { label: 'Status',   value: contribution.status },
+              { label: 'Method',   value: contribution.paymentMethod || '—' },
+              { label: 'Ref No',   value: contribution.referenceNo || '—' },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{label}</span>
+                <span className="font-medium">{value}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Member submitted note */}
+          {contribution.note && (
+            <div className={cn(
+              'rounded-xl border p-4 text-sm',
+              isPending
+                ? 'bg-amber-50 border-amber-200 text-amber-800'
+                : 'bg-muted/30 border-border text-foreground'
+            )}>
+              <p className="font-semibold mb-1 text-xs uppercase tracking-wide">
+                {isPending ? '⏳ Payment Submitted by Member' : 'Note'}
+              </p>
+              <p className="leading-relaxed">{contribution.note}</p>
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <button onClick={onClose}
+              className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
+              Close
+            </button>
+            {(contribution.status === 'PENDING' || contribution.status === 'PARTIAL') && (
+              <button onClick={() => { onClose(); onPay(); }}
+                className="flex-1 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90">
+                ✓ Verify & Pay
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function ContributionsPage() {
   const now = new Date();
@@ -236,7 +302,8 @@ export function ContributionsPage() {
   const [search,  setSearch]  = useState('');
   const [page,    setPage]    = useState(1);
   const [showGen, setShowGen] = useState(false);
-  const [payItem, setPayItem] = useState<Contribution | null>(null);
+  const [payItem,    setPayItem]    = useState<Contribution | null>(null);
+  const [detailItem, setDetailItem] = useState<Contribution | null>(null);
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -410,7 +477,8 @@ export function ContributionsPage() {
 
       {/* Modals */}
       {showGen && <GenerateModal onClose={()=>setShowGen(false)} onSuccess={refresh} />}
-      {payItem  && <PayModal contribution={payItem} onClose={()=>setPayItem(null)} onSuccess={refresh} />}
+      {payItem    && <PayModal contribution={payItem} onClose={()=>setPayItem(null)} onSuccess={refresh} />}
+      {detailItem && <PaymentDetailModal contribution={detailItem} onClose={()=>setDetailItem(null)} onPay={()=>{ setPayItem(detailItem); setDetailItem(null); }} />}
     </div>
   );
 }
