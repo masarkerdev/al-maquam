@@ -223,7 +223,7 @@ export function MembersPage() {
 
   const handleApprove = async (id: string) => {
     try {
-      await apiClient.post(\`/members/\${id}/approve\`);
+      await apiClient.post(`/members/${id}/approve`);
       queryClient.invalidateQueries({ queryKey: ['members'] });
     } catch (err: unknown) {
       alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');

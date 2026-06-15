@@ -57,7 +57,7 @@ function AddUserModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: 
         email:    form.email,
         password: form.password,
         role:     form.role,
-        memberId: form.memberId || undefined,
+        memberProfileId: form.memberId || undefined,
       });
       onSuccess();
       onClose();
