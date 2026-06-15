@@ -295,6 +295,9 @@ export function ContributionsPage() {
               {p.label}: {p.count}
             </span>
           ))}
+          <span className="ml-auto text-xs text-muted-foreground italic">
+            💡 Members can submit payments from their dashboard
+          </span>
         </div>
       )}
 

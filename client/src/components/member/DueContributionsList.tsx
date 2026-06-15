@@ -36,7 +36,7 @@ const STATUS_CONFIG = {
 
 // ── Row ────────────────────────────────────────────────────────────────────────
 
-function ContributionRow({ c }: { c: MemberContribution }) {
+function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => void }) {
   const cfg        = STATUS_CONFIG[c.status as keyof typeof STATUS_CONFIG] ?? STATUS_CONFIG.PENDING;
   const Icon       = cfg.icon;
   const outstanding = c.amountDue - c.amountPaid;
@@ -94,13 +94,22 @@ function ContributionRow({ c }: { c: MemberContribution }) {
         </div>
       </div>
 
-      {/* Outstanding */}
-      <div className="flex flex-col items-end justify-center shrink-0">
-        <p className="text-base font-bold text-amber-700">
-          {formatCurrency(outstanding)}
-        </p>
-        <p className="text-[10px] text-muted-foreground">outstanding</p>
+      {/* Outstanding + Pay button */}
+      <div className="flex flex-col items-end justify-center shrink-0 gap-2">
+        <div className="text-right">
+          <p className="text-base font-bold text-amber-700">
+            {formatCurrency(outstanding)}
+          </p>
+          <p className="text-[10px] text-muted-foreground">outstanding</p>
+        </div>
+        <button
+          onClick={onPay}
+          className="flex items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold hover:bg-primary/90 transition-colors"
+        >
+          <CreditCard className="h-3 w-3" />Pay Now
+        </button>
       </div>
+      {payItem && <PaymentSubmitModal contribution={payItem} onClose={() => setPayItem(null)} onSuccess={() => { setPayItem(null); onSuccess?.(); }} />}
     </div>
   );
 }
@@ -125,7 +134,8 @@ interface Props {
   loading?:  boolean;
 }
 
-export function DueContributionsList({ dues, loading }: Props) {
+export function DueContributionsList({ dues, loading, onSuccess }: Props & { onSuccess?: () => void }) {
+  const [payItem, setPayItem] = useState<MemberContribution | null>(null);
   const totalOutstanding = dues.reduce(
     (sum, c) => sum + (c.amountDue - c.amountPaid), 0
   );
@@ -163,7 +173,7 @@ export function DueContributionsList({ dues, loading }: Props) {
           </div>
         ) : (
           <div className="space-y-3">
-            {dues.map(c => <ContributionRow key={c.id} c={c} />)}
+            {dues.map(c => <ContributionRow key={c.id} c={c} onPay={() => setPayItem(c)} />)}
 
             {/* Total outstanding */}
             <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200 px-4 py-3">
@@ -175,6 +185,7 @@ export function DueContributionsList({ dues, loading }: Props) {
           </div>
         )}
       </div>
+      {payItem && <PaymentSubmitModal contribution={payItem} onClose={() => setPayItem(null)} onSuccess={() => { setPayItem(null); onSuccess?.(); }} />}
     </div>
   );
 }
