@@ -12,8 +12,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
-    "vercel-build": "echo \"build done\"",
-    "postinstall": "prisma generate"
+    "vercel-build": "npx --yes prisma generate"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
