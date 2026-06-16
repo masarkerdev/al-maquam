@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Heart, Plus } from 'lucide-react';
+import { Heart, Plus, Trash2 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 
@@ -168,6 +168,12 @@ export function DonationsPage() {
   const total = donations.reduce((s, d) => s + d.amount, 0);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['donations'] });
 
+  const handleDelete = async (id: string) => {
+    if (!confirm('এই donation টি delete করবেন? Dashboard থেকেও বাদ যাবে।')) return;
+    try { await apiClient.delete(`/donations/${id}`); refresh(); }
+    catch (err: unknown) { alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed'); }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
 
@@ -226,7 +232,7 @@ export function DonationsPage() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
-                  {['Date','Donor','Type','Amount','Method'].map(h => (
+                  {['Date','Donor','Type','Amount','Method','Action'].map(h => (
                     <th key={h} className={cn('px-4 py-3 text-xs font-semibold uppercase tracking-wide',
                       h==='Amount'?'text-right':'text-left')}>{h}</th>
                   ))}
@@ -249,6 +255,12 @@ export function DonationsPage() {
                       {formatCurrency(d.amount)}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{d.paymentMethod}</td>
+                    <td className="px-4 py-3 text-center">
+                      <button onClick={() => handleDelete(d.id)}
+                        className="rounded-lg bg-red-50 text-red-600 px-2 py-1 text-xs font-medium hover:bg-red-100">
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

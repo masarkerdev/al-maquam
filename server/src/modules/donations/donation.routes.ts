@@ -23,4 +23,8 @@ router.post('/', rbacGuard(...STAFF), validate(createDonationSchema), donationCo
 router.patch('/:id', rbacGuard(...EDITORS), validate(updateDonationSchema), donationController.update);
 router.delete('/:id', rbacGuard(RoleName.SUPER_ADMIN), validate(donationIdSchema), donationController.remove);
 
+
+// DELETE /donations/:id
+router.delete('/:id', requireStaff, donationController.deleteDonation);
+
 export default router;

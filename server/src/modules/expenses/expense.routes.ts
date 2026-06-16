@@ -144,4 +144,8 @@ router.post(
   expenseController.markPaid,
 );
 
+
+// DELETE /expenses/:id — only PENDING or REJECTED expenses can be deleted
+router.delete('/:id', requireStaff, expenseController.deleteExpense);
+
 export default router;

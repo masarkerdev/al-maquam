@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Receipt, Plus, CheckCircle2, XCircle, Clock, Ban } from 'lucide-react';
+import { Receipt, Plus, CheckCircle2, XCircle, Clock, Ban, Pencil, Trash2 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
@@ -166,6 +166,12 @@ export function ExpensesPage() {
     catch (err: unknown) { alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed'); }
   };
 
+  const handleDelete = async (id: string) => {
+    if (!confirm('এই expense টি delete করবেন? Dashboard থেকেও বাদ যাবে।')) return;
+    try { await apiClient.delete(`/expenses/${id}`); refresh(); setSelected(null); }
+    catch (err: unknown) { alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed'); }
+  };
+
   const selectCls = "h-9 rounded-xl border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
@@ -315,6 +321,12 @@ export function ExpensesPage() {
               </div>
               <button onClick={() => setSelected(null)}
                 className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">Close</button>
+              {(selected.status === 'PENDING' || selected.status === 'REJECTED') && (
+                <button onClick={() => handleDelete(selected.id)}
+                  className="w-full rounded-xl border border-red-300 bg-red-50 text-red-700 py-2.5 text-sm font-medium hover:bg-red-100">
+                  🗑 Delete Expense
+                </button>
+              )}
             </div>
           </div>
         </div>

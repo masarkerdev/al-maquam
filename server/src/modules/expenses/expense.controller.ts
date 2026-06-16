@@ -1,3 +1,5 @@
+import { AppError } from '../../utils/AppError';
+import { prisma } from '../../config/prisma';
 /**
  * Expense controllers — thin HTTP layer.
  * All business logic lives in expense.service.ts.
@@ -158,5 +160,15 @@ export const expenseController = {
   remove: asyncHandler(async (req, res) => {
     await expenseService.remove(req.params.id, req.user!.id);
     return noContent(res, 'Expense deleted');
+  }),
+
+  deleteExpense: asyncHandler(async (req, res) => {
+    const expense = await prisma.expense.findUnique({ where: { id: req.params.id } });
+    if (!expense) throw new AppError(404, 'Expense not found', 'NOT_FOUND');
+    if (!['PENDING', 'REJECTED'].includes(expense.status)) {
+      throw new AppError(400, 'Only PENDING or REJECTED expenses can be deleted', 'BAD_REQUEST');
+    }
+    await prisma.expense.delete({ where: { id: req.params.id } });
+    ok(res, null, 'Expense deleted successfully');
   }),
 };

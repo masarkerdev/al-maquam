@@ -585,24 +585,21 @@ export const memberService = {
     if (!member) throw new AppError(404, 'Member not found', 'NOT_FOUND');
 
     if (hard) {
-      // Hard delete — remove contributions, donations, then member
+      // Hard delete — remove contributions, donations, user, then member
       await prisma.$transaction(async (tx) => {
         // Delete contributions
         await tx.contribution.deleteMany({ where: { memberId: id } });
-        // Delete donations linked to member
+        // Unlink donations (keep donation record but remove member link)
         await tx.donation.updateMany({
-          where:  { memberId: id },
-          data:   { memberId: null },
+          where: { memberId: id },
+          data:  { memberId: null },
         });
-        // Unlink user
-        if (member.userId) {
-          await tx.user.update({
-            where: { id: member.userId },
-            data:  { },
-          });
-        }
-        // Delete member profile
+        // Delete member profile first (to remove userId FK)
         await tx.memberProfile.delete({ where: { id } });
+        // Delete user account so email can be reused
+        if (member.userId) {
+          await tx.user.delete({ where: { id: member.userId } });
+        }
       });
       return { message: 'Member and all related data permanently deleted' };
     } else {
