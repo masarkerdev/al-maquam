@@ -321,12 +321,10 @@ export function ExpensesPage() {
               </div>
               <button onClick={() => setSelected(null)}
                 className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">Close</button>
-              {(selected.status === 'PENDING' || selected.status === 'REJECTED') && (
-                <button onClick={() => handleDelete(selected.id)}
-                  className="w-full rounded-xl border border-red-300 bg-red-50 text-red-700 py-2.5 text-sm font-medium hover:bg-red-100">
-                  🗑 Delete Expense
-                </button>
-              )}
+              <button onClick={() => handleDelete(selected.id)}
+                className="w-full rounded-xl border border-red-300 bg-red-50 text-red-700 py-2.5 text-sm font-medium hover:bg-red-100">
+                🗑 Delete Expense
+              </button>
             </div>
           </div>
         </div>

@@ -165,9 +165,7 @@ export const expenseController = {
   deleteExpense: asyncHandler(async (req, res) => {
     const expense = await prisma.expense.findUnique({ where: { id: req.params.id } });
     if (!expense) throw new AppError(404, 'Expense not found', 'NOT_FOUND');
-    if (!['PENDING', 'REJECTED'].includes(expense.status)) {
-      throw new AppError(400, 'Only PENDING or REJECTED expenses can be deleted', 'BAD_REQUEST');
-    }
+// Allow delete for any status
     await prisma.expense.delete({ where: { id: req.params.id } });
     ok(res, null, 'Expense deleted successfully');
   }),
