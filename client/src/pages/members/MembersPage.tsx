@@ -234,6 +234,27 @@ export function MembersPage() {
     }
   };
 
+  const handleDeactivate = async (id: string, name: string) => {
+    if (!confirm(`"${name}" কে Inactive করবেন? পরে আবার Activate করা যাবে।`)) return;
+    try {
+      await apiClient.patch(`/members/${id}`, { status: 'INACTIVE' });
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+    } catch (err: unknown) {
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`"${name}" কে সম্পূর্ণ DELETE করবেন? এই কাজ undo করা যাবে না!`)) return;
+    if (!confirm(`আপনি কি নিশ্চিত? "${name}" এর সব data মুছে যাবে।`)) return;
+    try {
+      await apiClient.delete(`/members/${id}`);
+      queryClient.invalidateQueries({ queryKey: ['members'] });
+    } catch (err: unknown) {
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');
+    }
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -390,10 +411,28 @@ export function MembersPage() {
                 ))}
               </div>
 
-              <button onClick={() => setSelected(null)}
-                className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted transition-colors">
-                Close
-              </button>
+              <div className="space-y-2">
+                <button onClick={() => setSelected(null)}
+                  className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted transition-colors">
+                  Close
+                </button>
+                {selected.status === 'ACTIVE' && (
+                  <button onClick={() => { setSelected(null); handleDeactivate(selected.id, selected.fullName); }}
+                    className="w-full rounded-xl border border-amber-300 bg-amber-50 text-amber-700 py-2.5 text-sm font-medium hover:bg-amber-100 transition-colors">
+                    ⏸ Deactivate Member
+                  </button>
+                )}
+                {selected.status === 'INACTIVE' && (
+                  <button onClick={() => { setSelected(null); handleApprove(selected.id); }}
+                    className="w-full rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-700 py-2.5 text-sm font-medium hover:bg-emerald-100 transition-colors">
+                    ✓ Activate Member
+                  </button>
+                )}
+                <button onClick={() => { handleDelete(selected.id, selected.fullName); setSelected(null); }}
+                  className="w-full rounded-xl border border-red-300 bg-red-50 text-red-700 py-2.5 text-sm font-medium hover:bg-red-100 transition-colors">
+                  🗑 Delete Member
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -572,4 +572,29 @@ export const memberService = {
 
     return { id, status: 'ACTIVE', message: 'Member approved successfully' };
   },
+
+  /**
+   * Delete a member.
+   * Soft delete by default (sets deletedAt).
+   * Hard delete if hard=true.
+   */
+  async deleteMember(id: string, hard = false) {
+    const member = await prisma.memberProfile.findUnique({
+      where: { id, deletedAt: null },
+    });
+    if (!member) throw new AppError(404, 'Member not found', 'NOT_FOUND');
+
+    if (hard) {
+      // Hard delete — remove from DB
+      await prisma.memberProfile.delete({ where: { id } });
+      return { message: 'Member permanently deleted' };
+    } else {
+      // Soft delete — set deletedAt
+      await prisma.memberProfile.update({
+        where: { id },
+        data:  { deletedAt: new Date(), status: 'INACTIVE' },
+      });
+      return { message: 'Member deactivated and hidden' };
+    }
+  },
 };  // ← closes memberService object

@@ -179,4 +179,10 @@ export const memberController = {
     const data = await memberService.approve(req.params.id);
     ok(res, data, data.message);
   }),
+
+  deleteMember: asyncHandler(async (req, res) => {
+    const hard = req.query.hard === 'true';
+    const data = await memberService.deleteMember(req.params.id, hard);
+    ok(res, data, data.message);
+  }),
 };

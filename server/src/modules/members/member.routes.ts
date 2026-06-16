@@ -165,4 +165,15 @@ router.post(
   memberController.approve,
 );
 
+
+/**
+ * DELETE /members/:id — Soft delete (sets deletedAt)
+ * Hard delete if ?hard=true query param
+ */
+router.delete(
+  '/:id',
+  requireSuperAdmin,
+  memberController.deleteMember,
+);
+
 export default router;
