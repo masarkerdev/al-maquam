@@ -530,7 +530,7 @@ export const memberService = {
     });
 
     if (!member) throw new AppError('NOT_FOUND', 'Member not found', 404);
-    if (member.status === 'ACTIVE') throw new AppError('CONFLICT', 'Member is already active', 409);
+    if (member.status === 'ACTIVE') throw new AppError('ALREADY_ACTIVE', 'Member is already active', 409);
 
     await prisma.$transaction(async (tx) => {
       await tx.memberProfile.update({
