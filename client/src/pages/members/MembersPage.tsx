@@ -207,11 +207,15 @@ export function MembersPage() {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['members', search, status, page],
+    queryKey: ['members', search, status, page, tab],
     queryFn: async () => {
       const params: Record<string, string> = { page: String(page), limit: '12' };
-      if (search) params.q      = search;
-      if (status) params.status = status;
+      if (search) params.q = search;
+      if (tab === 'pending') {
+        params.status = 'INACTIVE';
+      } else {
+        params.status = status || 'ACTIVE';
+      }
       const { data } = await apiClient.get('/members', { params });
       return data;
     },
