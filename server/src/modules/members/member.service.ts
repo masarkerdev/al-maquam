@@ -546,28 +546,16 @@ export const memberService = {
       }
     });
 
-    // Send approval email
-    if (member.user?.email) {
+    // Send approval email — use member email or user email
+    const emailTo = member.email ?? member.user?.email;
+    if (emailTo) {
+      const loginUrl = process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app';
       sendMail(approvalMail({
-        to:           member.user.email,
+        to:           emailTo,
         memberName:   member.fullName,
         membershipNo: member.membershipNo,
-        loginUrl:     process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app',
-      })).catch(console.error);
-    }
-
-    // Send approval email if member has email
-    if (member.email || member.user?.email) {
-      const email = member.email ?? member.user?.email ?? '';
-      const loginUrl = process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app';
-      try {
-        await sendMail(approvalMail({
-          to:           email,
-          memberName:   member.fullName,
-          membershipNo: member.membershipNo,
-          loginUrl,
-        }));
-      } catch { /* email failure should not block approval */ }
+        loginUrl,
+      })).catch(() => { /* email failure should not block approval */ });
     }
 
     return { id, status: 'ACTIVE', message: 'Member approved successfully' };
