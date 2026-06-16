@@ -327,14 +327,16 @@ export const authService = {
       throw new AppError('CONFLICT', 'This email is already registered', 409);
     }
 
-    // Generate next membership number
-    const last = await prisma.memberProfile.findFirst({
-      where:   { membershipNo: { startsWith: 'AMF-' } },
-      orderBy: { membershipNo: 'desc' },
-      select:  { membershipNo: true },
+    // Generate next membership number — find highest existing AMF-NNN number
+    const allAmf = await prisma.memberProfile.findMany({
+      where:  { membershipNo: { startsWith: 'AMF-' } },
+      select: { membershipNo: true },
     });
-    const lastNum = last ? parseInt(last.membershipNo.replace('AMF-', '')) || 0 : 0;
-    const membershipNo = `AMF-${String(lastNum + 1).padStart(3, '0')}`;
+    const maxNum = allAmf.reduce((max, m) => {
+      const num = parseInt(m.membershipNo.replace('AMF-', '').replace(/\D/g, '')) || 0;
+      return num > max ? num : max;
+    }, 0);
+    const membershipNo = `AMF-${String(maxNum + 1).padStart(3, '0')}`;
 
     // Get MEMBER role
     const memberRole = await prisma.role.findUnique({ where: { name: 'MEMBER' } });
