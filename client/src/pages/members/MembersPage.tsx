@@ -256,10 +256,10 @@ export function MembersPage() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`"${name}" কে সম্পূর্ণ DELETE করবেন? এই কাজ undo করা যাবে না!`)) return;
-    if (!confirm(`আপনি কি নিশ্চিত? "${name}" এর সব data মুছে যাবে।`)) return;
+    if (!confirm(`"${name}" কে সম্পূর্ণ DELETE করবেন?\n\nতার সব contribution ও payment history মুছে যাবে।\nTotal collection ও balance থেকে বাদ যাবে।\n\nএই কাজ undo করা যাবে না!`)) return;
+    if (!confirm(`শেষবার নিশ্চিত করুন: "${name}" এর সব data মুছে দেবেন?`)) return;
     try {
-      await apiClient.delete(`/members/${id}`);
+      await apiClient.delete(`/members/${id}?hard=true`);
       queryClient.invalidateQueries({ queryKey: ['members'] });
     } catch (err: unknown) {
       alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');

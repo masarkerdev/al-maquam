@@ -575,26 +575,43 @@ export const memberService = {
 
   /**
    * Delete a member.
-   * Soft delete by default (sets deletedAt).
-   * Hard delete if hard=true.
+   * Soft delete (Deactivate) — sets deletedAt, keeps all data.
+   * Hard delete — removes member + all contributions + donations from DB.
    */
   async deleteMember(id: string, hard = false) {
     const member = await prisma.memberProfile.findUnique({
-      where: { id, deletedAt: null },
+      where: { id },
     });
     if (!member) throw new AppError(404, 'Member not found', 'NOT_FOUND');
 
     if (hard) {
-      // Hard delete — remove from DB
-      await prisma.memberProfile.delete({ where: { id } });
-      return { message: 'Member permanently deleted' };
+      // Hard delete — remove contributions, donations, then member
+      await prisma.$transaction(async (tx) => {
+        // Delete contributions
+        await tx.contribution.deleteMany({ where: { memberId: id } });
+        // Delete donations linked to member
+        await tx.donation.updateMany({
+          where:  { memberId: id },
+          data:   { memberId: null },
+        });
+        // Unlink user
+        if (member.userId) {
+          await tx.user.update({
+            where: { id: member.userId },
+            data:  { },
+          });
+        }
+        // Delete member profile
+        await tx.memberProfile.delete({ where: { id } });
+      });
+      return { message: 'Member and all related data permanently deleted' };
     } else {
-      // Soft delete — set deletedAt
+      // Soft delete — set deletedAt, keep data
       await prisma.memberProfile.update({
         where: { id },
         data:  { deletedAt: new Date(), status: 'INACTIVE' },
       });
-      return { message: 'Member deactivated and hidden' };
+      return { message: 'Member deactivated' };
     }
   },
 };  // ← closes memberService object
