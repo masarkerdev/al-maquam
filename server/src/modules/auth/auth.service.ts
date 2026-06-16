@@ -324,7 +324,7 @@ export const authService = {
     // Check if email already in use
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
-      throw new AppError('CONFLICT', 'This email is already registered', 409);
+      throw new AppError(409, 'This email is already registered', 'CONFLICT');
     }
 
     // Generate next membership number — find highest existing AMF-NNN number
@@ -340,7 +340,7 @@ export const authService = {
 
     // Get MEMBER role
     const memberRole = await prisma.role.findUnique({ where: { name: 'MEMBER' } });
-    if (!memberRole) throw new AppError('SERVER_ERROR', 'Member role not found', 500);
+    if (!memberRole) throw new AppError(500, 'Member role not found', 'SERVER_ERROR');
 
     const passwordHash = await hashPassword(password);
 
