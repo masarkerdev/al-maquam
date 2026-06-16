@@ -423,7 +423,7 @@ export function ContributionsPage() {
                   const cfg = STATUS_CONFIG[c.status];
                   const Icon = cfg.icon;
                   return (
-                    <tr key={c.id} className={cn('transition-colors hover:bg-muted/30', i%2===0?'bg-background':'bg-slate-50/50')}>
+                    <tr key={c.id} onClick={() => setDetailItem(c)} className={cn('transition-colors hover:bg-muted/30 cursor-pointer', i%2===0?'bg-background':'bg-slate-50/50')}>
                       <td className="px-4 py-3">
                         <p className="font-medium">{c.member.fullName}</p>
                         <p className="text-xs text-muted-foreground font-mono">{c.member.membershipNo}</p>
@@ -446,7 +446,7 @@ export function ContributionsPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         {(c.status === 'PENDING' || c.status === 'PARTIAL') && (
-                          <button onClick={() => setPayItem(c)}
+                          <button onClick={(e) => { e.stopPropagation(); setPayItem(c); }}
                             className="rounded-lg bg-primary/10 text-primary px-3 py-1 text-xs font-semibold hover:bg-primary/20 transition-colors">
                             Pay
                           </button>
