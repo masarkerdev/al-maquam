@@ -36,7 +36,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Management',
     items: [
-      { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'], badge: pendingCount > 0 ? String(pendingCount) : undefined },
+      { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Contributions', href: '/contributions', icon: CreditCard,  roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Expenses',      href: '/expenses',      icon: Receipt,     roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Donations',     href: '/donations',     icon: Heart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
@@ -93,9 +93,9 @@ function SidebarItem({ item, collapsed }: SidebarItemProps) {
       {!collapsed && (
         <span className="truncate">{item.label}</span>
       )}
-      {!collapsed && item.badge && (
+      {!collapsed && (item.label === 'Members' ? pendingCount > 0 : item.badge) && (
         <span className="ml-auto rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">
-          {item.badge}
+          {item.label === 'Members' ? pendingCount : item.badge}
         </span>
       )}
     </NavLink>
@@ -110,6 +110,19 @@ interface SidebarProps {
 
 export function Sidebar({ onMobileClose }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+
+  // Pending member approval count
+  const { data: pendingCount = 0 } = useQuery({
+    queryKey: ['pending-members-count'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/members', { params: { status: 'INACTIVE', limit: '1' } });
+        return data?.meta?.total ?? 0;
+      } catch { return 0; }
+    },
+    staleTime: 1000 * 60,
+    refetchInterval: 1000 * 60,
+  });
   const { user, logout } = useAuthStore();
 
   const visibleSections: NavSection[] = NAV_SECTIONS.map((section) => ({
