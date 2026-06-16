@@ -206,6 +206,17 @@ export function MembersPage() {
   const [tab,       setTab]       = useState<'all' | 'pending'>('all');
   const queryClient = useQueryClient();
 
+  // Fetch pending count for badge
+  const { data: pendingData } = useQuery({
+    queryKey: ['members-pending-count'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('/members', { params: { status: 'INACTIVE', limit: '1' } });
+      return data?.meta?.total ?? 0;
+    },
+    staleTime: 1000 * 30,
+  });
+  const pendingCount = pendingData ?? 0;
+
   const { data, isLoading } = useQuery({
     queryKey: ['members', search, status, page, tab],
     queryFn: async () => {
@@ -286,8 +297,10 @@ export function MembersPage() {
                 ? 'border-primary text-primary'
                 : 'border-transparent text-muted-foreground hover:text-foreground')}>
             {t.label}
-            {t.id === 'pending' && (
-              <span className="ml-2 rounded-full bg-amber-100 text-amber-700 px-1.5 py-0.5 text-[10px] font-semibold">!</span>
+            {t.id === 'pending' && pendingCount > 0 && (
+              <span className="ml-2 rounded-full bg-red-500 text-white px-1.5 py-0.5 text-[10px] font-bold">
+                {pendingCount}
+              </span>
             )}
           </button>
         ))}

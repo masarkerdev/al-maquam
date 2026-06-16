@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { NavLink, useLocation } from 'react-router-dom';
+import { apiClient } from '@/api/client';
 import {
   LayoutDashboard, Users, CreditCard, Receipt, Heart,
   Bell, CalendarDays, BarChart3, Settings, ShieldCheck,
@@ -34,7 +36,7 @@ const NAV_SECTIONS: NavSection[] = [
   {
     title: 'Management',
     items: [
-      { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'], badge: pendingCount > 0 ? String(pendingCount) : undefined },
       { label: 'Contributions', href: '/contributions', icon: CreditCard,  roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Expenses',      href: '/expenses',      icon: Receipt,     roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Donations',     href: '/donations',     icon: Heart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
