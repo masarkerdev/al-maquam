@@ -81,7 +81,7 @@ router
   .route('/:id')
   .get(validate(memberIdSchema), memberController.getById)
   .patch(requireAdmin, validate(updateMemberSchema), memberController.update)
-  .delete(requireSuperAdmin, validate(memberIdSchema), memberController.remove);
+  .delete(requireSuperAdmin, validate(memberIdSchema), memberController.deleteMember);
 
 /**
  * GET /members/:id/profile
@@ -165,15 +165,5 @@ router.post(
   memberController.approve,
 );
 
-
-/**
- * DELETE /members/:id — Soft delete (sets deletedAt)
- * Hard delete if ?hard=true query param
- */
-router.delete(
-  '/:id',
-  requireSuperAdmin,
-  memberController.deleteMember,
-);
 
 export default router;
