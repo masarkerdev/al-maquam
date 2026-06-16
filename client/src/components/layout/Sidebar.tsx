@@ -69,10 +69,12 @@ const NAV_SECTIONS: NavSection[] = [
 interface SidebarItemProps {
   item:      NavItem;
   collapsed: boolean;
+  badge?:    string;
 }
 
-function SidebarItem({ item, collapsed }: SidebarItemProps) {
+function SidebarItem({ item, collapsed, badge }: SidebarItemProps) {
   const Icon = item.icon;
+  const displayBadge = badge ?? item.badge;
 
   return (
     <NavLink
@@ -93,9 +95,9 @@ function SidebarItem({ item, collapsed }: SidebarItemProps) {
       {!collapsed && (
         <span className="truncate">{item.label}</span>
       )}
-      {!collapsed && (item.label === 'Members' ? pendingCount > 0 : item.badge) && (
-        <span className="ml-auto rounded-full bg-brand px-1.5 py-0.5 text-[10px] font-semibold text-white">
-          {item.label === 'Members' ? pendingCount : item.badge}
+      {!collapsed && displayBadge && (
+        <span className="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+          {displayBadge}
         </span>
       )}
     </NavLink>
@@ -167,6 +169,7 @@ export function Sidebar({ onMobileClose }: SidebarProps) {
                     key={item.href}
                     item={item}
                     collapsed={collapsed}
+                    badge={item.label === 'Members' && pendingCount > 0 ? String(pendingCount) : undefined}
                   />
                 ))}
               </div>
