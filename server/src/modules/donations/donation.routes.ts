@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { RoleName } from '@prisma/client';
 import { donationController } from './donation.controller';
 import { authGuard } from '../../middleware/authGuard';
-import { rbacGuard } from '../../middleware/rbacGuard';
+import { rbacGuard, requireStaff } from '../../middleware/rbacGuard';
 import { validate } from '../../middleware/validate';
 import {
   createDonationSchema,
