@@ -2,7 +2,8 @@
  * Payment history — last 12 PAID contributions.
  * Shows period, amount paid, payment date, method, and reference number.
  */
-import { CheckCircle2, History, Banknote, Smartphone, Building2, CircleDot } from 'lucide-react';
+import { CheckCircle2, History, Banknote, Smartphone, Building2, CircleDot, Download } from 'lucide-react';
+import { generateReceipt } from '@/utils/pdfExport';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 import type { MemberContribution, PaymentMethod } from '@/types/dashboard.types';
 
@@ -86,11 +87,26 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
         </div>
       </div>
 
-      {/* Amount */}
-      <div className="shrink-0 text-right">
+      {/* Amount + Receipt */}
+      <div className="shrink-0 text-right flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-emerald-700">
           {formatCurrency(c.amountPaid)}
         </p>
+        <button
+          onClick={() => generateReceipt({
+            receiptNo:     c.id.slice(0,8).toUpperCase(),
+            date:          formatDate(c.paidAt ?? ''),
+            memberName:    '',
+            membershipNo:  '',
+            period:        `${MONTH_SHORT[c.periodMonth-1]} ${c.periodYear}`,
+            amount:        c.amountPaid,
+            paymentMethod: c.paymentMethod ?? 'CASH',
+            referenceNo:   c.referenceNo,
+          })}
+          className="flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 font-medium"
+        >
+          <Download className="h-2.5 w-2.5" />Receipt
+        </button>
       </div>
     </div>
   );

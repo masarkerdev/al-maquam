@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, Search } from 'lucide-react';
 import { apiClient } from '@/api/client';
+import { generateReceipt } from '@/utils/pdfExport';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
