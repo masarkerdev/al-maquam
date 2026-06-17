@@ -1,10 +1,9 @@
 /**
  * Mailer utility — Al Maqam Foundation
- * Uses Gmail via nodemailer with App Password authentication.
+ * Uses Resend for reliable email delivery on Vercel.
  */
 
-import nodemailer from 'nodemailer';
-import { env, isProd } from '../config/env';
+import { env } from '../config/env';
 
 export interface MailOptions {
   to:      string | string[];
@@ -13,223 +12,164 @@ export interface MailOptions {
   html:    string;
 }
 
-// ── Transport ─────────────────────────────────────────────────────────────────
-
-const transport = nodemailer.createTransport({
-  host:   env.SMTP_HOST ?? 'smtp.gmail.com',
-  port:   env.SMTP_PORT ?? 587,
-  secure: env.SMTP_SECURE ?? false,
-  auth:   env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
-  tls: {
-    rejectUnauthorized: false,
-  },
-});
-
-// ── Send ──────────────────────────────────────────────────────────────────────
-
 export async function sendMail(opts: MailOptions): Promise<void> {
-  const from = env.SMTP_FROM ?? 'Al Maqam Foundation <noreply@almaqam.org>';
+  const apiKey = process.env.RESEND_API_KEY;
 
-  if (!env.SMTP_HOST || !env.SMTP_USER) {
-    console.warn('[mailer] SMTP not configured — email not sent to', Array.isArray(opts.to) ? opts.to[0] : opts.to);
+  if (!apiKey) {
+    console.warn('[mailer] RESEND_API_KEY not set — email not sent');
     return;
   }
 
+  const to = Array.isArray(opts.to) ? opts.to : [opts.to];
+  const from = process.env.RESEND_FROM ?? 'Al Maqam Foundation <onboarding@resend.dev>';
+
   try {
-    await transport.sendMail({ from, ...opts });
-    console.log('[mailer] Email sent to', Array.isArray(opts.to) ? opts.to[0] : opts.to);
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to,
+        subject: opts.subject,
+        text:    opts.text,
+        html:    opts.html,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error('[mailer] Resend error:', error);
+    } else {
+      console.log('[mailer] Email sent to', to[0]);
+    }
   } catch (err) {
     console.error('[mailer] Failed to send email:', err);
   }
 }
 
-// ── HTML wrapper ──────────────────────────────────────────────────────────────
+// ── Email templates ───────────────────────────────────────────────────────────
 
 function htmlWrap(body: string): string {
   return `
-    <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#fff">
-      <!-- Header -->
-      <div style="background:#1e293b;padding:20px 24px;border-radius:8px 8px 0 0">
-        <h2 style="color:#d97706;margin:0;font-size:18px">আল মাকাম ফাউন্ডেশন</h2>
-        <p style="color:#94a3b8;margin:4px 0 0;font-size:12px">Al Maqam Foundation</p>
-      </div>
-      <!-- Body -->
-      <div style="padding:24px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px">
-        ${body}
-        <hr style="margin:24px 0;border:none;border-top:1px solid #e2e8f0">
-        <p style="color:#9ca3af;font-size:12px;margin:0">
-          আল মাকাম ফাউন্ডেশন ম্যানেজমেন্ট সিস্টেম<br>
-          Olua, Brahmanpara, Cumilla
-        </p>
-      </div>
-    </div>
-  `;
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;background:#f9fafb">
+  <div style="background:#1e293b;padding:20px;border-radius:8px 8px 0 0;text-align:center">
+    <h2 style="color:#f59e0b;margin:0">আল মাকাম ফাউন্ডেশন</h2>
+    <p style="color:#94a3b8;margin:4px 0 0;font-size:13px">মানবতার সেবায় নিয়োজিত</p>
+  </div>
+  <div style="background:#fff;padding:24px;border-radius:0 0 8px 8px;border:1px solid #e2e8f0">
+    ${body}
+    <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">
+    <p style="color:#94a3b8;font-size:12px;text-align:center;margin:0">
+      Al Maqam Foundation · Olua, Brahmanpara, Cumilla
+    </p>
+  </div>
+</body>
+</html>`;
 }
 
-// ── Email templates ───────────────────────────────────────────────────────────
-
-/** Monthly contribution reminder */
 export function contributionReminderMail(opts: {
-  to:           string;
-  memberName:   string;
-  month:        string;
-  amount:       number;
-  loginUrl:     string;
-}): MailOptions {
-  const amountStr = `৳${opts.amount.toLocaleString()}`;
-  return {
-    to:      opts.to,
-    subject: `আল মাকাম ফাউন্ডেশন — ${opts.month} মাসের চাঁদার অনুস্মারক`,
-    text: [
-      `প্রিয় ${opts.memberName},`,
-      '',
-      `${opts.month} মাসের চাঁদা ${amountStr} এখনো পরিশোধ হয়নি।`,
-      `পরিশোধ করতে লগইন করুন: ${opts.loginUrl}`,
-      '',
-      'আল মাকাম ফাউন্ডেশন',
-    ].join('\n'),
-    html: htmlWrap(`
-      <p style="color:#374151;font-size:15px">প্রিয় <strong>${opts.memberName}</strong>,</p>
-      <p style="color:#374151">আশা করি ভালো আছেন।</p>
-      <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:16px;margin:16px 0">
-        <p style="margin:0;color:#92400e;font-size:14px">
-          <strong>${opts.month} মাসের চাঁদা</strong> এখনো পরিশোধ হয়নি।
-        </p>
-        <p style="margin:8px 0 0;color:#92400e;font-size:22px;font-weight:bold">${amountStr}</p>
-      </div>
-      <p style="color:#374151">দয়া করে যত তাড়াতাড়ি সম্ভব পরিশোধ করুন।</p>
-      <a href="${opts.loginUrl}"
-         style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;
-                border-radius:8px;text-decoration:none;font-weight:600;margin:8px 0">
-        এখনই পরিশোধ করুন →
-      </a>
-      <p style="color:#6b7280;font-size:13px;margin-top:16px">
-        bKash: 01685099911 (Send Money)<br>
-        ব্যাংক: Sonali Bank, A/C: 1318502000796
-      </p>
-    `),
-  };
-}
-
-/** Payment confirmation */
-export function paymentConfirmMail(opts: {
-  to:         string;
+  to: string;
   memberName: string;
-  month:      string;
-  amount:     number;
-  method:     string;
-  referenceNo?: string;
+  month: string;
+  amount: number;
+  loginUrl: string;
 }): MailOptions {
-  const amountStr = `৳${opts.amount.toLocaleString()}`;
   return {
     to:      opts.to,
-    subject: `আল মাকাম ফাউন্ডেশন — ${opts.month} চাঁদা গ্রহণ নিশ্চিত`,
-    text: [
-      `প্রিয় ${opts.memberName},`,
-      '',
-      `${opts.month} মাসের চাঁদা ${amountStr} সফলভাবে গ্রহণ করা হয়েছে।`,
-      `পদ্ধতি: ${opts.method}`,
-      opts.referenceNo ? `রেফারেন্স: ${opts.referenceNo}` : '',
-      '',
-      'ধন্যবাদ — আল মাকাম ফাউন্ডেশন',
-    ].filter(Boolean).join('\n'),
-    html: htmlWrap(`
-      <p style="color:#374151;font-size:15px">প্রিয় <strong>${opts.memberName}</strong>,</p>
-      <div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:16px;margin:16px 0">
-        <p style="margin:0;color:#065f46;font-size:14px">✅ চাঁদা সফলভাবে গ্রহণ করা হয়েছে</p>
-        <p style="margin:8px 0 0;color:#065f46;font-size:22px;font-weight:bold">${amountStr}</p>
-        <p style="margin:8px 0 0;color:#065f46;font-size:13px">
-          মাস: ${opts.month}<br>
-          পদ্ধতি: ${opts.method}
-          ${opts.referenceNo ? `<br>রেফারেন্স: ${opts.referenceNo}` : ''}
-        </p>
+    subject: `আল মাকাম ফাউন্ডেশন — ${opts.month} মাসের চাঁদা পরিশোধ করুন`,
+    text:    `প্রিয় ${opts.memberName},\n\n${opts.month} মাসের চাঁদা ৳${opts.amount} এখনো পরিশোধ হয়নি।\nলগইন করুন: ${opts.loginUrl}`,
+    html:    htmlWrap(`
+      <p style="color:#374151">প্রিয় <strong>${opts.memberName}</strong>,</p>
+      <div style="background:#fef3c7;border:1px solid #fcd34d;border-radius:8px;padding:16px;margin:16px 0">
+        <p style="margin:0;color:#92400e">⚠️ ${opts.month} মাসের চাঁদা এখনো পরিশোধ হয়নি।</p>
+        <p style="margin:8px 0 0;color:#92400e;font-size:20px;font-weight:bold">৳${opts.amount}</p>
       </div>
-      <p style="color:#374151">আপনার সহযোগিতার জন্য আন্তরিক ধন্যবাদ।</p>
+      <a href="${opts.loginUrl}" style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">এখনই পরিশোধ করুন →</a>
     `),
   };
 }
 
-/** New notice notification */
-export function noticeMail(opts: {
-  to:        string | string[];
-  memberName?: string;
-  title:     string;
-  body:      string;
-  priority:  string;
-  loginUrl:  string;
-}): MailOptions {
-  const priorityLabel = opts.priority === 'URGENT' ? '🚨 জরুরি' : opts.priority === 'IMPORTANT' ? '⚠️ গুরুত্বপূর্ণ' : '📢 নোটিশ';
-  return {
-    to:      opts.to,
-    subject: `আল মাকাম ফাউন্ডেশন — ${priorityLabel}: ${opts.title}`,
-    text:    `${opts.title}\n\n${opts.body}\n\nবিস্তারিত দেখুন: ${opts.loginUrl}`,
-    html: htmlWrap(`
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 16px;margin-bottom:16px">
-        <span style="color:#1d4ed8;font-weight:600;font-size:13px">${priorityLabel}</span>
-      </div>
-      <h3 style="color:#1e293b;margin:0 0 12px">${opts.title}</h3>
-      <p style="color:#374151;white-space:pre-wrap;line-height:1.6">${opts.body}</p>
-      <a href="${opts.loginUrl}"
-         style="display:inline-block;padding:10px 20px;background:#1d4ed8;color:#fff;
-                border-radius:8px;text-decoration:none;font-weight:600;margin-top:12px">
-        বিস্তারিত দেখুন →
-      </a>
-    `),
-  };
-}
-
-/** Registration approved */
-export function approvalMail(opts: {
-  to:           string;
-  memberName:   string;
+export function paymentConfirmMail(opts: {
+  to: string;
+  memberName: string;
+  amount: number;
+  month: string;
   membershipNo: string;
-  loginUrl:     string;
+}): MailOptions {
+  return {
+    to:      opts.to,
+    subject: 'আল মাকাম ফাউন্ডেশন — চাঁদা গ্রহণ নিশ্চিত',
+    text:    `প্রিয় ${opts.memberName},\n\n${opts.month} মাসের ৳${opts.amount} চাঁদা গ্রহণ করা হয়েছে।\nসদস্য নম্বর: ${opts.membershipNo}`,
+    html:    htmlWrap(`
+      <p style="color:#374151">প্রিয় <strong>${opts.memberName}</strong>,</p>
+      <div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:16px;margin:16px 0">
+        <p style="margin:0;color:#065f46">✅ ${opts.month} মাসের চাঁদা গ্রহণ করা হয়েছে।</p>
+        <p style="margin:8px 0 0;color:#065f46;font-size:20px;font-weight:bold">৳${opts.amount}</p>
+      </div>
+      <p style="color:#374151">সদস্য নম্বর: <strong>${opts.membershipNo}</strong></p>
+    `),
+  };
+}
+
+export function noticeMail(opts: {
+  to: string | string[];
+  title: string;
+  body: string;
+  priority: string;
+  loginUrl: string;
+}): MailOptions {
+  const color = opts.priority === 'URGENT' ? '#dc2626' : opts.priority === 'IMPORTANT' ? '#d97706' : '#2563eb';
+  return {
+    to:      opts.to,
+    subject: `আল মাকাম ফাউন্ডেশন — ${opts.title}`,
+    text:    `${opts.title}\n\n${opts.body}\n\nলগইন করুন: ${opts.loginUrl}`,
+    html:    htmlWrap(`
+      <div style="border-left:4px solid ${color};padding-left:16px;margin:16px 0">
+        <h3 style="margin:0;color:${color}">${opts.title}</h3>
+      </div>
+      <p style="color:#374151">${opts.body}</p>
+      <a href="${opts.loginUrl}" style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">বিস্তারিত দেখুন →</a>
+    `),
+  };
+}
+
+export function approvalMail(opts: {
+  to: string;
+  memberName: string;
+  membershipNo: string;
+  loginUrl: string;
 }): MailOptions {
   return {
     to:      opts.to,
     subject: 'আল মাকাম ফাউন্ডেশন — আপনার সদস্যপদ অনুমোদিত হয়েছে',
-    text: [
-      `প্রিয় ${opts.memberName},`,
-      '',
-      'আপনার সদস্যপদ অনুমোদিত হয়েছে।',
-      `সদস্য নম্বর: ${opts.membershipNo}`,
-      `লগইন করুন: ${opts.loginUrl}`,
-    ].join('\n'),
-    html: htmlWrap(`
-      <p style="color:#374151;font-size:15px">প্রিয় <strong>${opts.memberName}</strong>,</p>
+    text:    `প্রিয় ${opts.memberName},\n\nআপনার সদস্যপদ অনুমোদিত হয়েছে।\nসদস্য নম্বর: ${opts.membershipNo}\nলগইন করুন: ${opts.loginUrl}`,
+    html:    htmlWrap(`
+      <p style="color:#374151">প্রিয় <strong>${opts.memberName}</strong>,</p>
       <div style="background:#d1fae5;border:1px solid #6ee7b7;border-radius:8px;padding:16px;margin:16px 0">
         <p style="margin:0;color:#065f46;font-size:15px">✅ আপনার সদস্যপদ অনুমোদিত হয়েছে!</p>
-        <p style="margin:8px 0 0;color:#065f46">
-          সদস্য নম্বর: <strong>${opts.membershipNo}</strong>
-        </p>
+        <p style="margin:8px 0 0;color:#065f46">সদস্য নম্বর: <strong>${opts.membershipNo}</strong></p>
       </div>
       <p style="color:#374151">এখন আপনি লগইন করে আপনার ড্যাশবোর্ড দেখতে পারবেন।</p>
-      <a href="${opts.loginUrl}"
-         style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;
-                border-radius:8px;text-decoration:none;font-weight:600">
-        এখনই লগইন করুন →
-      </a>
+      <a href="${opts.loginUrl}" style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">এখনই লগইন করুন →</a>
     `),
   };
 }
 
-/** Password reset */
 export function passwordResetMail(to: string, resetUrl: string): MailOptions {
   return {
     to,
     subject: 'আল মাকাম ফাউন্ডেশন — পাসওয়ার্ড রিসেট',
-    text:    `পাসওয়ার্ড পরিবর্তন করুন: ${resetUrl}\n\nলিংকটি ১৫ মিনিট পর মেয়াদ শেষ হবে।`,
-    html: htmlWrap(`
-      <p style="color:#374151">আপনি পাসওয়ার্ড রিসেটের অনুরোধ করেছেন।</p>
-      <p style="color:#374151">নিচের বাটনে ক্লিক করুন (<strong>১৫ মিনিটের মধ্যে</strong>):</p>
-      <a href="${resetUrl}"
-         style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;
-                border-radius:8px;text-decoration:none;font-weight:600">
-        পাসওয়ার্ড পরিবর্তন করুন
-      </a>
-      <p style="color:#6b7280;font-size:13px;margin-top:16px">
-        আপনি যদি এই অনুরোধ না করে থাকেন তাহলে এই ইমেইলটি উপেক্ষা করুন।
-      </p>
+    text:    `পাসওয়ার্ড রিসেট করতে এই লিংকে যান: ${resetUrl}`,
+    html:    htmlWrap(`
+      <p style="color:#374151">আপনার পাসওয়ার্ড রিসেট করতে নিচের বোতামে ক্লিক করুন।</p>
+      <a href="${resetUrl}" style="display:inline-block;padding:12px 24px;background:#dc2626;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">পাসওয়ার্ড রিসেট করুন →</a>
+      <p style="color:#94a3b8;font-size:12px;margin-top:16px">এই লিংক ১৫ মিনিট পর মেয়াদ শেষ হবে।</p>
     `),
   };
 }

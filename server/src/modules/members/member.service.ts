@@ -4,7 +4,7 @@
 
 import path from 'path';
 import { MemberStatus, Prisma, RoleName } from '@prisma/client';
-import { sendMail } from '../../utils/mailer';
+import { sendMail, approvalMail } from '../../utils/mailer';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
 import { hashPassword } from '../../utils/password';
@@ -546,19 +546,16 @@ export const memberService = {
       }
     });
 
-    // Send approval email — inline to avoid import issues
+    // Send approval email
     const emailTo = member.email ?? member.user?.email;
     if (emailTo) {
       const loginUrl = process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app';
-      sendMail({
-        to:      emailTo,
-        subject: 'আল মাকাম ফাউন্ডেশন — আপনার সদস্যপদ অনুমোদিত হয়েছে',
-        text: `প্রিয় ${member.fullName},\n\nআপনার সদস্যপদ অনুমোদিত হয়েছে।\nসদস্য নম্বর: ${member.membershipNo}\nলগইন করুন: ${loginUrl}`,
-        html: `<p>প্রিয় <strong>${member.fullName}</strong>,</p>
-               <p>✅ আপনার সদস্যপদ অনুমোদিত হয়েছে!</p>
-               <p>সদস্য নম্বর: <strong>${member.membershipNo}</strong></p>
-               <a href="${loginUrl}" style="display:inline-block;padding:12px 24px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">এখনই লগইন করুন →</a>`,
-      }).catch(() => { /* email failure should not block approval */ });
+      sendMail(approvalMail({
+        to:           emailTo,
+        memberName:   member.fullName,
+        membershipNo: member.membershipNo,
+        loginUrl,
+      })).catch(() => { /* email failure should not block approval */ });
     }
 
     return { id, status: 'ACTIVE', message: 'Member approved successfully' };
