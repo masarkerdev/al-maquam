@@ -20,6 +20,9 @@ const transport = nodemailer.createTransport({
   port:   env.SMTP_PORT ?? 587,
   secure: env.SMTP_SECURE ?? false,
   auth:   env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+  tls: {
+    rejectUnauthorized: false,
+  },
 });
 
 // ── Send ──────────────────────────────────────────────────────────────────────
