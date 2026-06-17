@@ -13,6 +13,7 @@ import { DashboardPage }       from '@/pages/dashboard/DashboardPage';
 import { ReportsPage }         from '@/pages/reports/ReportsPage';
 import { MembersPage }         from '@/pages/members/MembersPage';
 import { ContributionsPage }   from '@/pages/contributions/ContributionsPage';
+import { PaymentRequestsPage } from '@/pages/contributions/PaymentRequestsPage';
 import { ExpensesPage }        from '@/pages/expenses/ExpensesPage';
 import { DonationsPage }       from '@/pages/donations/DonationsPage';
 import { NoticesPage }         from '@/pages/notices/NoticesPage';
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: '/members',          element: <MembersPage /> },
           { path: '/members/:id',      element: <ComingSoon name="Member Profile" /> },
           { path: '/contributions',    element: <ContributionsPage /> },
+          { path: '/payment-requests', element: <PaymentRequestsPage /> },
           { path: '/expenses',         element: <ExpensesPage /> },
           { path: '/donations',        element: <DonationsPage /> },
           { path: '/reports',          element: <ReportsPage /> },

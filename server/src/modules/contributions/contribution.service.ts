@@ -749,6 +749,36 @@ export const contributionService = {
       },
     });
 
+    // Notify admin via email
+    try {
+      const adminUsers = await prisma.user.findMany({
+        where: { role: { name: { in: ['SUPER_ADMIN', 'ADMIN'] } }, isActive: true },
+        select: { email: true },
+        take: 5,
+      });
+
+      const member = await prisma.memberProfile.findUnique({
+        where: { id: contrib.memberId },
+        select: { fullName: true, membershipNo: true },
+      });
+
+      const { sendMail } = await import('../../utils/mailer');
+      const loginUrl = process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app';
+
+      for (const admin of adminUsers) {
+        sendMail({
+          to:      admin.email,
+          subject: `আল মাকাম — Payment Review: ${member?.fullName}`,
+          text:    `${member?.fullName} (${member?.membershipNo}) payment submit করেছে।\nAmount: ${amount}\nReference: ${input.referenceNo}\nVerify: ${loginUrl}/payment-requests`,
+          html:    `<p><strong>${member?.fullName}</strong> (${member?.membershipNo}) payment submit করেছে।</p>
+                    <p>Amount: <strong>৳${amount}</strong></p>
+                    <p>Method: ${input.paymentMethod}</p>
+                    <p>Reference: <strong>${input.referenceNo}</strong></p>
+                    <a href="${loginUrl}/payment-requests" style="display:inline-block;padding:10px 20px;background:#1d4ed8;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;margin-top:12px">Review Payment →</a>`,
+        }).catch(() => {});
+      }
+    } catch { /* email failure should not block payment submission */ }
+
     return updated;
   },
 };

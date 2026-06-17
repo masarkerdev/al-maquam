@@ -125,6 +125,20 @@ export function Sidebar({ onMobileClose }: SidebarProps) {
     staleTime: 1000 * 60,
     refetchInterval: 1000 * 60,
   });
+
+  // Pending payment requests count
+  const { data: paymentRequestCount = 0 } = useQuery({
+    queryKey: ['pending-payment-count'],
+    queryFn: async () => {
+      try {
+        const { data } = await apiClient.get('/contributions', { params: { status: 'PARTIAL', limit: '50' } });
+        const withRef = (data?.data ?? []).filter((c: { referenceNo?: string }) => c.referenceNo);
+        return withRef.length;
+      } catch { return 0; }
+    },
+    staleTime: 1000 * 30,
+    refetchInterval: 1000 * 60,
+  });
   const { user, logout } = useAuthStore();
 
   const visibleSections: NavSection[] = NAV_SECTIONS.map((section) => ({
@@ -169,7 +183,7 @@ export function Sidebar({ onMobileClose }: SidebarProps) {
                     key={item.href}
                     item={item}
                     collapsed={collapsed}
-                    badge={item.label === 'Members' && pendingCount > 0 ? String(pendingCount) : undefined}
+                    badge={item.label === 'Members' && pendingCount > 0 ? String(pendingCount) : item.label === 'Payment Requests' && paymentRequestCount > 0 ? String(paymentRequestCount) : undefined}
                   />
                 ))}
               </div>
