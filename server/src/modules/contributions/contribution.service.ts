@@ -155,7 +155,7 @@ export const contributionService = {
       where: {
         status:    'ACTIVE',
         deletedAt: null,
-        joinDate:  { lte: periodEnd },
+        // No joinDate filter — admin can generate for any month
       },
       select: { id: true },
     });
