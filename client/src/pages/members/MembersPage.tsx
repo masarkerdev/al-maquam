@@ -196,6 +196,139 @@ function MemberCard({ member, onClick, onApprove }: { member: Member; onClick: (
   );
 }
 
+
+// ── Edit Member Modal ─────────────────────────────────────────────────────────
+function EditMemberModal({ member, onClose, onSuccess }: {
+  member: Member;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [form, setForm] = useState({
+    fullName:                  member.fullName,
+    phone:                     member.phone,
+    email:                     member.email ?? '',
+    address:                   member.address ?? '',
+    monthlyContributionAmount: member.monthlyContributionAmount,
+    joinDate:                  member.joinDate.split('T')[0],
+    status:                    member.status,
+  });
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await apiClient.patch(`/members/${member.id}`, {
+        ...form,
+        email:   form.email   || undefined,
+        address: form.address || undefined,
+      });
+      onSuccess();
+      onClose();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'Failed to update member');
+    } finally { setLoading(false); }
+  };
+
+  const inputCls = "w-full h-9 rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-lg rounded-2xl bg-card shadow-xl animate-fade-in max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
+          <h2 className="text-lg font-semibold">Edit Member</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Full Name *</label>
+            <input className={inputCls} required value={form.fullName}
+              onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Phone *</label>
+              <input className={inputCls} required value={form.phone}
+                onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Join Date</label>
+              <input type="date" className={inputCls} value={form.joinDate}
+                onChange={e => setForm(f => ({ ...f, joinDate: e.target.value }))} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Email</label>
+            <input type="email" className={inputCls} value={form.email}
+              onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Address</label>
+            <input className={inputCls} value={form.address}
+              onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Monthly Rate (BDT)</label>
+              <input type="number" min="0" className={inputCls}
+                value={form.monthlyContributionAmount}
+                onChange={e => setForm(f => ({ ...f, monthlyContributionAmount: Number(e.target.value) }))} />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Status</label>
+              <select className={inputCls} value={form.status}
+                onChange={e => setForm(f => ({ ...f, status: e.target.value as Member['status'] }))}>
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+                <option value="SUSPENDED">Suspended</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Photo Upload */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">Photo</label>
+            <input type="file" accept="image/*"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const fd = new FormData();
+                fd.append('photo', file);
+                try {
+                  await apiClient.post(`/members/${member.id}/photo`, fd, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                  });
+                  onSuccess();
+                } catch { alert('Photo upload failed'); }
+              }}
+              className="w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
+            />
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose}
+              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+            <button type="submit" disabled={loading}
+              className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
+              {loading ? 'Saving…' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function MembersPage() {
   const [search, setSearch]     = useState('');
@@ -203,6 +336,7 @@ export function MembersPage() {
   const [page, setPage]         = useState(1);
   const [showAdd, setShowAdd]   = useState(false);
   const [selected,  setSelected]  = useState<Member | null>(null);
+  const [editMember, setEditMember] = useState<Member | null>(null);
   const [tab,       setTab]       = useState<'all' | 'pending'>('all');
   const queryClient = useQueryClient();
 
@@ -378,6 +512,8 @@ export function MembersPage() {
       )}
 
       {/* Add Modal */}
+      {editMember && <EditMemberModal member={editMember} onClose={() => setEditMember(null)} onSuccess={() => queryClient.invalidateQueries({ queryKey: ['members'] })} />
+      }
       {showAdd && (
         <AddMemberModal
           onClose={() => setShowAdd(false)}
@@ -425,6 +561,10 @@ export function MembersPage() {
               </div>
 
               <div className="space-y-2">
+                <button onClick={() => { setEditMember(selected); setSelected(null); }}
+                  className="w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
+                  ✏️ Edit Member
+                </button>
                 <button onClick={() => setSelected(null)}
                   className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted transition-colors">
                   Close
