@@ -216,7 +216,7 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
     {
       icon: Clock,
       label: 'Months active',
-      value: `${due?.summary.monthsElapsed ?? 0} months`,
+      value: `${due?.summary?.monthsElapsed ?? 0} months`,
     },
     {
       icon: BadgeCheck,
