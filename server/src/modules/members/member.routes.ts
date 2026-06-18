@@ -32,7 +32,6 @@ import { memberController } from './member.controller';
 import { authGuard } from '../../middleware/authGuard';
 import { rbacGuard, requireAdmin, requireStaff, requireSuperAdmin } from '../../middleware/rbacGuard';
 import { validate } from '../../middleware/validate';
-import { uploadSingle } from '../../utils/upload';
 import {
   createMemberSchema,
   updateMemberSchema,
