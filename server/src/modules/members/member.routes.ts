@@ -30,6 +30,10 @@ import { Router } from 'express';
 import { RoleName } from '@prisma/client';
 import { memberController } from './member.controller';
 import { authGuard } from '../../middleware/authGuard';
+import { AppError } from '../../utils/AppError';
+import { ok } from '../../utils/apiResponse';
+import { asyncHandler } from '../../utils/asyncHandler';
+import { prisma } from '../../config/prisma';
 import { rbacGuard, requireAdmin, requireStaff, requireSuperAdmin } from '../../middleware/rbacGuard';
 import { validate } from '../../middleware/validate';
 import {

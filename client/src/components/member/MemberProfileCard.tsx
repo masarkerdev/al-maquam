@@ -50,7 +50,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
     setError('');
     setLoading(true);
     try {
-      await apiClient.patch(`/members/${profile.id}`, {
+      await apiClient.patch('/members/me/profile', {
         phone:   form.phone   || undefined,
         email:   form.email   || undefined,
         address: form.address || undefined,
@@ -71,7 +71,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
     const fd = new FormData();
     fd.append('photo', file);
     try {
-      const { data } = await apiClient.post(`/members/${profile.id}/photo`, fd, {
+      const { data } = await apiClient.post('/members/me/photo', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setPhotoUrl(data.data.photoUrl);

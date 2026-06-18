@@ -75,4 +75,34 @@ router.delete(
   }),
 );
 
+
+// POST /members/me/photo — Member uploads their own photo
+router.post(
+  '/me/photo',
+  authGuard,
+  upload.single('photo'),
+  asyncHandler(async (req, res) => {
+    if (!req.file) throw new AppError(400, 'No photo uploaded', 'BAD_REQUEST');
+
+    const userId = (req as { user?: { id: string } }).user?.id;
+    if (!userId) throw new AppError(401, 'Unauthorized', 'UNAUTHORIZED');
+
+    const member = await prisma.memberProfile.findFirst({
+      where: { userId, deletedAt: null },
+      select: { id: true, membershipNo: true },
+    });
+
+    if (!member) throw new AppError(404, 'Member profile not found', 'NOT_FOUND');
+
+    const photoUrl = await uploadMemberPhoto(req.file.buffer, member.membershipNo);
+
+    await prisma.memberProfile.update({
+      where: { id: member.id },
+      data:  { photoUrl },
+    });
+
+    ok(res, { photoUrl }, 'Photo uploaded successfully');
+  }),
+);
+
 export default router;
