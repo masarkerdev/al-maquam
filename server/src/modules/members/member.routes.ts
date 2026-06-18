@@ -134,22 +134,7 @@ router.post(
 );
 
 /**
- * POST   /members/:id/photo  — upload / replace photo (multipart, field: "photo")
- * DELETE /members/:id/photo  — remove photo from disk + DB
- *
- * MEMBER can manage their own photo; admin can manage any.
- * uploadSingle() wraps multer and converts errors to AppErrors.
- */
-router
-  .route('/:id/photo')
-  .post(
-    validate(memberIdSchema),
-    uploadSingle('photo'),          // multer: saves to uploads/temp/, populates req.file
-    memberController.uploadPhoto,   // sharp: resize → uploads/photos/
-  )
-  .delete(
-    validate(memberIdSchema),
-    memberController.deletePhoto,
+// Photo routes handled by photo.routes.ts (Cloudinary)
   );
 
 
