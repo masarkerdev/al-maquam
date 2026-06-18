@@ -37,7 +37,8 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Management',
     items: [
       { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
-      { label: 'Contributions', href: '/contributions', icon: CreditCard,  roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Contributions',    href: '/contributions',    icon: CreditCard, roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'Payment Requests', href: '/payment-requests', icon: Bell,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Expenses',      href: '/expenses',      icon: Receipt,     roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'Donations',     href: '/donations',     icon: Heart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
     ],
