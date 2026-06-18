@@ -3,7 +3,9 @@
  * Shows photo (or initials avatar), name, membership number, status,
  * join date, monthly rate, and months of membership.
  */
-import { MapPin, Phone, Calendar, CreditCard, BadgeCheck, Clock } from 'lucide-react';
+import { MapPin, Phone, Calendar, CreditCard, BadgeCheck, Clock, Camera } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { apiClient } from '@/api/client';
 import { cn, getInitials, formatDate, formatCurrency } from '@/lib/utils';
 import type { MemberDashboardData, MemberDueData } from '@/types/dashboard.types';
 import type { AuthUser } from '@/types/auth.types';
@@ -49,7 +51,21 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
   if (loading) return <Skeleton />;
 
   const initials    = getInitials(profile.fullName);
-  const photoUrl    = user.memberProfile?.photoUrl;
+  const [photoUrl, setPhotoUrl] = useState(user.memberProfile?.photoUrl ?? profile.photoUrl ?? '');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !profile.id) return;
+    const fd = new FormData();
+    fd.append('photo', file);
+    try {
+      const { data } = await apiClient.post(`/members/${profile.id}/photo`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setPhotoUrl(data.data.photoUrl);
+    } catch { alert('Photo upload failed. Please try again.'); }
+  };
   const statusStyle = STATUS_STYLES[profile.status] ?? STATUS_STYLES.INACTIVE;
   const dotStyle    = STATUS_DOT[profile.status]    ?? STATUS_DOT.INACTIVE;
 
@@ -96,7 +112,8 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
       <div className="px-6 pb-6">
         {/* Avatar — overlaps banner */}
         <div className="-mt-12 mb-4 flex items-end gap-4">
-          <div className="relative shrink-0">
+          <div className="relative shrink-0 group cursor-pointer"
+            onClick={() => fileInputRef.current?.click()}>
             {photoUrl ? (
               <img
                 src={photoUrl}

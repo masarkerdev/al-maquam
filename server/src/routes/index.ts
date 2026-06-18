@@ -2,6 +2,7 @@ import { Router } from 'express';
 import authRoutes from '../modules/auth/auth.routes';
 import userRoutes from '../modules/users/user.routes';
 import memberRoutes from '../modules/members/member.routes';
+import photoRoutes  from '../modules/members/photo.routes';
 import contributionRoutes from '../modules/contributions/contribution.routes';
 import expenseRoutes from '../modules/expenses/expense.routes';
 import donationRoutes from '../modules/donations/donation.routes';
@@ -17,6 +18,7 @@ router.get('/health', (_req, res) => res.json({ success: true, status: 'ok', ts:
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/members', memberRoutes);
+router.use('/members', photoRoutes);
 router.use('/contributions', contributionRoutes);
 router.use('/expenses', expenseRoutes);
 router.use('/donations', donationRoutes);

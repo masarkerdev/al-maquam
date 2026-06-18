@@ -295,27 +295,7 @@ function EditMemberModal({ member, onClose, onSuccess }: {
             </div>
           </div>
 
-          {/* Photo Upload */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Photo</label>
-            <input type="file" accept="image/*"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const fd = new FormData();
-                fd.append('photo', file);
-                try {
-                  await apiClient.post(`/members/${member.id}/photo`, fd, {
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                  });
-                  onSuccess();
-                } catch { alert('Photo upload failed'); }
-              }}
-              className="w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 cursor-pointer"
-            />
-          </div>
-
-          <div className="flex gap-3 pt-2">
+<div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
               className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">Cancel</button>
             <button type="submit" disabled={loading}
