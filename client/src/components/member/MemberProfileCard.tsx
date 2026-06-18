@@ -1,9 +1,8 @@
 /**
  * Member profile hero card.
- * Shows photo (or initials avatar), name, membership number, status,
- * join date, monthly rate, and months of membership.
+ * Click on avatar or "Edit Profile" to open edit modal.
  */
-import { MapPin, Phone, Calendar, CreditCard, BadgeCheck, Clock, Camera } from 'lucide-react';
+import { MapPin, Phone, Calendar, CreditCard, BadgeCheck, Clock, Camera, Pencil, X, Save } from 'lucide-react';
 import { useState, useRef } from 'react';
 import { apiClient } from '@/api/client';
 import { cn, getInitials, formatDate, formatCurrency } from '@/lib/utils';
@@ -29,6 +28,151 @@ interface Props {
   loading?: boolean;
 }
 
+// ── Edit Profile Modal ─────────────────────────────────────────────────────────
+function EditProfileModal({ profile, onClose, onSuccess }: {
+  profile: MemberDashboardData['profile'];
+  onClose: () => void;
+  onSuccess: (photoUrl?: string) => void;
+}) {
+  const [form, setForm] = useState({
+    phone:   profile.phone   ?? '',
+    email:   profile.email   ?? '',
+    address: profile.address ?? '',
+  });
+  const [loading,      setLoading]      = useState(false);
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [error,        setError]        = useState('');
+  const [photoUrl,     setPhotoUrl]     = useState(profile.photoUrl ?? '');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      await apiClient.patch(`/members/${profile.id}`, {
+        phone:   form.phone   || undefined,
+        email:   form.email   || undefined,
+        address: form.address || undefined,
+      });
+      onSuccess(photoUrl);
+      onClose();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'Failed to update profile');
+    } finally { setLoading(false); }
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoLoading(true);
+    const fd = new FormData();
+    fd.append('photo', file);
+    try {
+      const { data } = await apiClient.post(`/members/${profile.id}/photo`, fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setPhotoUrl(data.data.photoUrl);
+    } catch {
+      setError('Photo upload failed. Please try again.');
+    } finally { setPhotoLoading(false); }
+  };
+
+  const inputCls = "w-full h-10 rounded-xl border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in max-h-[90vh] overflow-y-auto">
+
+        {/* Header */}
+        <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
+          <h2 className="text-lg font-semibold">Edit Profile</h2>
+          <button onClick={onClose} className="rounded-lg p-1 hover:bg-muted text-muted-foreground">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="p-6 space-y-5">
+
+          {/* Photo Upload */}
+          <div className="flex flex-col items-center gap-3">
+            <div className="relative group cursor-pointer" onClick={() => fileRef.current?.click()}>
+              {photoUrl ? (
+                <img src={photoUrl} alt="Profile" className="h-24 w-24 rounded-full object-cover border-4 border-card shadow-lg" />
+              ) : (
+                <div className="h-24 w-24 rounded-full border-4 border-card shadow-lg bg-primary flex items-center justify-center text-primary-foreground text-3xl font-bold">
+                  {getInitials(profile.fullName)}
+                </div>
+              )}
+              <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                {photoLoading
+                  ? <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  : <Camera className="h-6 w-6 text-white" />
+                }
+              </div>
+            </div>
+            <button type="button" onClick={() => fileRef.current?.click()}
+              className="text-sm text-primary font-medium hover:underline">
+              {photoLoading ? 'Uploading…' : 'Change Photo'}
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" className="hidden"
+              onChange={handlePhotoUpload} />
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
+          )}
+
+          {/* Read-only info */}
+          <div className="rounded-xl bg-muted/30 p-4 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Full Name</span>
+              <span className="font-medium">{profile.fullName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Membership No</span>
+              <span className="font-mono font-medium">{profile.membershipNo}</span>
+            </div>
+          </div>
+
+          {/* Editable fields */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Phone</label>
+            <input className={inputCls} placeholder="01XXXXXXXXX"
+              value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Email</label>
+            <input type="email" className={inputCls} placeholder="your@email.com"
+              value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Address</label>
+            <input className={inputCls} placeholder="Village, Upazila, District"
+              value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button type="button" onClick={onClose}
+              className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
+              Cancel
+            </button>
+            <button type="submit" disabled={loading}
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
+              {loading ? 'Saving…' : <><Save className="h-4 w-4" />Save Changes</>}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ── Skeleton ───────────────────────────────────────────────────────────────────
 function Skeleton() {
   return (
     <div className="rounded-2xl border bg-card shadow-sm overflow-hidden animate-pulse">
@@ -47,25 +191,14 @@ function Skeleton() {
   );
 }
 
+// ── Main Card ──────────────────────────────────────────────────────────────────
 export function MemberProfileCard({ user, profile, due, loading }: Props) {
   if (loading) return <Skeleton />;
 
-  const initials    = getInitials(profile.fullName);
-  const [photoUrl, setPhotoUrl] = useState(user.memberProfile?.photoUrl ?? profile.photoUrl ?? '');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showEdit, setShowEdit] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(profile.photoUrl ?? user.memberProfile?.photoUrl ?? '');
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !profile.id) return;
-    const fd = new FormData();
-    fd.append('photo', file);
-    try {
-      const { data } = await apiClient.post(`/members/${profile.id}/photo`, fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setPhotoUrl(data.data.photoUrl);
-    } catch { alert('Photo upload failed. Please try again.'); }
-  };
+  const initials    = getInitials(profile.fullName);
   const statusStyle = STATUS_STYLES[profile.status] ?? STATUS_STYLES.INACTIVE;
   const dotStyle    = STATUS_DOT[profile.status]    ?? STATUS_DOT.INACTIVE;
 
@@ -76,14 +209,14 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
       value: due?.member.joinDate ? formatDate(due.member.joinDate, { year: 'numeric', month: 'long' }) : '—',
     },
     {
-      icon: Clock,
-      label: 'Months active',
-      value: due ? `${due.monthsElapsed} months` : '—',
-    },
-    {
       icon: CreditCard,
       label: 'Monthly rate',
-      value: formatCurrency(profile.monthlyContributionAmount || due?.ratePerMonth || 5000),
+      value: formatCurrency(profile.monthlyContributionAmount),
+    },
+    {
+      icon: Clock,
+      label: 'Months active',
+      value: `${due?.summary.monthsElapsed ?? 0} months`,
     },
     {
       icon: BadgeCheck,
@@ -93,82 +226,95 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
   ];
 
   return (
-    <div className="rounded-2xl border bg-card shadow-sm overflow-hidden">
+    <>
+      <div className="rounded-2xl border bg-card shadow-sm overflow-hidden">
+        {/* Banner */}
+        <div className="h-28 bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 relative">
+          <div className="absolute inset-0 opacity-10"
+            style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #f59e0b 0%, transparent 50%), radial-gradient(circle at 80% 50%, #3b82f6 0%, transparent 50%)' }} />
+        </div>
 
-      {/* Banner */}
-      <div className="relative h-28 bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
-        {/* Decorative dots pattern */}
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:  'radial-gradient(circle, #fff 1px, transparent 1px)',
-            backgroundSize:   '24px 24px',
-          }}
-        />
-        {/* Amber accent stripe */}
-        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-brand via-amber-300 to-transparent" />
-      </div>
-
-      <div className="px-6 pb-6">
-        {/* Avatar — overlaps banner */}
-        <div className="-mt-12 mb-4 flex items-end gap-4">
-          <div className="relative shrink-0 group cursor-pointer"
-            onClick={() => fileInputRef.current?.click()}>
-            {photoUrl ? (
-              <img
-                src={photoUrl}
-                alt={profile.fullName}
-                className="h-20 w-20 rounded-full border-4 border-card object-cover shadow-lg"
-              />
-            ) : (
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground text-xl font-bold shadow-lg">
-                {initials}
-              </div>
-            )}
-            {/* Online/status dot */}
-            <span
-              className={cn(
-                'absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-card shadow-sm',
-                dotStyle,
+        <div className="px-6 pb-6 pt-0">
+          {/* Avatar + Edit button row */}
+          <div className="-mt-12 mb-4 flex items-end gap-4">
+            <div className="relative shrink-0">
+              {photoUrl ? (
+                <img src={photoUrl} alt={profile.fullName}
+                  className="h-20 w-20 rounded-full border-4 border-card object-cover shadow-lg" />
+              ) : (
+                <div className="h-20 w-20 rounded-full border-4 border-card shadow-lg bg-primary flex items-center justify-center text-primary-foreground text-2xl font-bold">
+                  {initials}
+                </div>
               )}
-            />
-          </div>
+            </div>
 
-          {/* Name + status badge */}
-          <div className="mb-1 flex-1 min-w-0">
-            <h2 className="text-xl font-bold text-foreground truncate">
-              {profile.fullName}
-            </h2>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-                statusStyle,
-              )}>
+            {/* Status badge */}
+            <div className="mb-1 flex items-center gap-2">
+              <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', statusStyle)}>
+                <span className={cn('h-1.5 w-1.5 rounded-full', dotStyle)} />
                 {profile.status}
               </span>
-              <span className="text-xs text-muted-foreground">
-                {user.email}
-              </span>
             </div>
-          </div>
-        </div>
 
-        {/* Info grid */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {infoItems.map(({ icon: Icon, label, value }) => (
-            <div
-              key={label}
-              className="rounded-xl bg-muted/50 border border-border/50 px-4 py-3 space-y-1"
+            {/* Edit button */}
+            <button
+              onClick={() => setShowEdit(true)}
+              className="ml-auto mb-1 flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Icon className="h-3.5 w-3.5" />
-                <span className="text-[10px] font-semibold uppercase tracking-wider">{label}</span>
+              <Pencil className="h-3.5 w-3.5" />Edit Profile
+            </button>
+          </div>
+
+          {/* Name + ID */}
+          <div className="mb-5">
+            <h2 className="text-xl font-bold text-foreground">{profile.fullName}</h2>
+            <p className="mt-0.5 font-mono text-sm text-muted-foreground">{profile.membershipNo}</p>
+            {profile.email && (
+              <p className="mt-1 text-sm text-muted-foreground">{profile.email}</p>
+            )}
+          </div>
+
+          {/* Info grid */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {infoItems.map(({ icon: Icon, label, value }) => (
+              <div key={label}
+                className="rounded-xl border bg-muted/30 px-3 py-3">
+                <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
+                  <Icon className="h-3.5 w-3.5" />
+                  <span className="text-[11px] font-medium uppercase tracking-wide">{label}</span>
+                </div>
+                <p className="text-sm font-semibold text-foreground truncate">{value}</p>
               </div>
-              <p className="text-sm font-semibold text-foreground truncate">{value}</p>
+            ))}
+          </div>
+
+          {/* Contact info */}
+          {(profile.phone || profile.address) && (
+            <div className="mt-4 flex flex-wrap gap-4 text-sm text-muted-foreground">
+              {profile.phone && (
+                <span className="flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5" />{profile.phone}
+                </span>
+              )}
+              {profile.address && (
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5" />{profile.address}
+                </span>
+              )}
             </div>
-          ))}
+          )}
         </div>
       </div>
-    </div>
+
+      {showEdit && (
+        <EditProfileModal
+          profile={{ ...profile, photoUrl }}
+          onClose={() => setShowEdit(false)}
+          onSuccess={(newPhotoUrl) => {
+            if (newPhotoUrl) setPhotoUrl(newPhotoUrl);
+          }}
+        />
+      )}
+    </>
   );
 }
