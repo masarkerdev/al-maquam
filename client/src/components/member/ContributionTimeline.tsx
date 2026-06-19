@@ -25,7 +25,7 @@ interface Slot {
 const STATUS_BAR: Record<SlotStatus, string> = {
   PAID:    'bg-emerald-500',
   PARTIAL: 'bg-amber-400',
-  PENDING: 'bg-slate-300',
+  PENDING: 'bg-red-500',
   WAIVED:  'bg-purple-300',
   none:    'bg-muted',
 };
@@ -41,7 +41,7 @@ const STATUS_ICON: Record<SlotStatus, React.ElementType> = {
 const STATUS_TEXT: Record<SlotStatus, string> = {
   PAID:    'text-emerald-600',
   PARTIAL: 'text-amber-500',
-  PENDING: 'text-slate-400',
+  PENDING: 'text-red-500',
   WAIVED:  'text-purple-500',
   none:    'text-muted-foreground',
 };
@@ -176,7 +176,7 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
               {([
                 ['PAID',    'Paid',    'bg-emerald-500'],
                 ['PARTIAL', 'Partial', 'bg-amber-400'],
-                ['PENDING', 'Pending', 'bg-slate-300'],
+                ['PENDING', 'Pending', 'bg-red-500'],
                 ['none',    'No record', 'bg-muted'],
               ] as const).map(([, label, cls]) => (
                 <span key={label} className="flex items-center gap-1.5">
