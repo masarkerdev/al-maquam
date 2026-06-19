@@ -90,7 +90,7 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
       {/* Amount + Receipt */}
       <div className="shrink-0 text-right flex flex-col items-end gap-1">
         <p className="text-sm font-bold text-emerald-700">
-          {formatCurrency(c.amountPaid)}
+          {formatCurrency(Number(c.amountPaid))}
         </p>
         <button
           onClick={() => generateReceipt({
@@ -99,7 +99,7 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
             memberName:    '',
             membershipNo:  '',
             period:        `${MONTH_SHORT[c.periodMonth-1]} ${c.periodYear}`,
-            amount:        c.amountPaid,
+            amount:        Number(c.amountPaid),
             paymentMethod: c.paymentMethod ?? 'CASH',
             referenceNo:   c.referenceNo,
           })}
@@ -120,7 +120,9 @@ interface Props {
 }
 
 export function PaymentHistory({ history, loading }: Props) {
-  const totalPaid = history.reduce((sum, c) => sum + c.amountPaid, 0);
+  // Number() guard — amountPaid arrives as a string from the API (Prisma Decimal),
+  // so a plain `+` would concatenate strings instead of adding numbers.
+  const totalPaid = history.reduce((sum, c) => sum + Number(c.amountPaid), 0);
 
   return (
     <div className="rounded-xl border bg-card shadow-sm">

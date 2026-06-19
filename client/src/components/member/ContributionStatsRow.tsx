@@ -132,7 +132,9 @@ export function ContributionStatsRow({ due, dashboard, dueLoading, dashLoading }
 
   const expectedTotal = due?.expectedTotal ?? 0;
   const totalPaid     = due?.totalPaid     ?? 0;
-  const rate          = expectedTotal > 0 ? (totalPaid / expectedTotal) * 100 : 0;
+  // Cap at 100% — advance / back-dated payments can exceed the expected base,
+  // but a "collection rate" should never read above fully-paid.
+  const rate          = expectedTotal > 0 ? Math.min(100, (totalPaid / expectedTotal) * 100) : 0;
 
   const cards: StatProps[] = [
     {

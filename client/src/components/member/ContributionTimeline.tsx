@@ -1,9 +1,9 @@
 /**
- * Visual 12-month contribution timeline — horizontal bar per month.
+ * Visual contribution timeline — horizontal bar per month.
  * Colour-codes each period: PAID (green) / PARTIAL (amber) / PENDING (slate) / none (empty).
  *
  * Receives the full history + dues array; merges them into a 12-month grid
- * covering the last 12 calendar months.
+ * covering January → December of the current calendar year (auto-rolls each year).
  */
 import { cn, formatCurrency } from '@/lib/utils';
 import { CheckCircle2, Clock, AlertTriangle, Minus } from 'lucide-react';
@@ -72,19 +72,18 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
     contribMap.set(`${c.periodYear}-${c.periodMonth}`, c);
   });
 
-  // Generate last 12 months (current month last)
+  // Generate Jan → Dec of the current calendar year (auto-rolls every year)
   const now    = new Date();
+  const year   = now.getFullYear();
   const slots: Slot[] = Array.from({ length: 12 }, (_, i) => {
-    const d     = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
-    const year  = d.getFullYear();
-    const month = d.getMonth() + 1;
+    const month = i + 1;                 // 1 = Jan … 12 = Dec
     const key   = `${year}-${month}`;
     const c     = contribMap.get(key);
 
     return {
       year,
       month,
-      label:      MONTH_SHORT[month - 1],
+      label:      MONTH_SHORT[i],
       status:     (c?.status ?? 'none') as SlotStatus,
       amountDue:  c?.amountDue  ?? 0,
       amountPaid: c?.amountPaid ?? 0,
@@ -99,7 +98,7 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
       <div className="border-b px-5 py-4">
         <p className="text-sm font-semibold text-foreground">Contribution Timeline</p>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Last 12 months — colour shows payment status
+          Jan–Dec {year} — colour shows payment status
         </p>
       </div>
 
@@ -160,12 +159,12 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
                       )}
                     </div>
 
-                    {/* Month label */}
+                    {/* Month label (with 2-digit year, e.g. "Jan 26") */}
                     <span className={cn(
                       'text-[9px] font-semibold',
                       isNow ? 'text-primary' : 'text-muted-foreground',
                     )}>
-                      {slot.label}
+                      {slot.label} {String(slot.year).slice(-2)}
                     </span>
                   </div>
                 );
