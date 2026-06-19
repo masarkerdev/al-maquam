@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Bell, Search, ChevronDown, User, KeyRound, LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
@@ -40,6 +40,7 @@ function Breadcrumb() {
 function UserMenu() {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
   if (!user) return null;
 
   const displayName = user.memberProfile?.fullName ?? user.email;
@@ -90,7 +91,7 @@ function UserMenu() {
             <div className="p-1">
               <button
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors"
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); navigate('/dashboard'); }}
               >
                 <User className="h-4 w-4 text-muted-foreground" />
                 My Profile
