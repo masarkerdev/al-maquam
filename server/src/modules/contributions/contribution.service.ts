@@ -712,8 +712,18 @@ export const contributionService = {
 
   /**
    * Member submits payment proof (bKash/Bank reference).
-   * Sets amountPaid and status to PARTIAL, adds note with reference.
-   * Admin must verify and call pay() to fully approve.
+   *
+   * IMPORTANT — a submitted payment is only a *claim* until an admin verifies it.
+   * We therefore DO NOT credit `amountPaid` here. Doing so early would:
+   *   (a) count unverified money as collected everywhere (dashboard, reports,
+   *       monthly matrix, collection rate), and
+   *   (b) make the review screen compute `amountDue − amountPaid = 0`,
+   *       so the amount showed up as "BDT 0".
+   *
+   * Instead we only:
+   *   • mark the row PARTIAL (so it appears in the Payment Requests queue), and
+   *   • store the reference / method / note (with the claimed amount).
+   * The real credit happens when the admin approves via pay().
    */
   async submitPayment(
     id: string,
@@ -726,23 +736,22 @@ export const contributionService = {
     if (contrib.status === 'WAIVED') throw new AppError('CONFLICT', 'This contribution has been waived', 409);
 
     const outstanding = Number(contrib.amountDue) - Number(contrib.amountPaid);
+    // The amount the member claims to have paid (capped at what is still owed).
     const amount = Math.min(input.amount, outstanding);
 
     const note = [
       `Member submitted payment: ${input.paymentMethod}`,
       `Reference: ${input.referenceNo}`,
+      `Amount: ৳${amount}`,
       input.note ? input.note : '',
       '⏳ Pending admin verification',
     ].filter(Boolean).join(' | ');
 
-    const newPaid  = Number(contrib.amountPaid) + amount;
-    const newStatus = newPaid >= Number(contrib.amountDue) ? 'PARTIAL' : 'PARTIAL';
-
     const updated = await prisma.contribution.update({
       where: { id },
       data: {
-        amountPaid:    newPaid,
-        status:        newStatus,
+        // Do NOT touch amountPaid — that happens only on admin approval (pay()).
+        status:        ContributionStatus.PARTIAL, // flag: submitted, awaiting review
         paymentMethod: input.paymentMethod as never,
         referenceNo:   input.referenceNo,
         note,
