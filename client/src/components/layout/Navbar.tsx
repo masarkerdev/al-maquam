@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Bell, Search, ChevronDown, User, KeyRound, LogOut } from 'lucide-react';
+import { Menu, Bell, Search, ChevronDown, User, KeyRound, LogOut, X, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
+import { apiClient } from '@/api/client';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
 import { ROLE_LABELS, ROLE_COLORS } from '@/lib/constants';
@@ -35,10 +36,152 @@ function Breadcrumb() {
   );
 }
 
+// ── Change Password Modal ─────────────────────────────────────────────────────
+
+function ChangePasswordModal({ onClose }: { onClose: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [next,    setNext]    = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [show,    setShow]    = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState('');
+  const [done,    setDone]    = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (next.length < 8) { setError('New password must be at least 8 characters'); return; }
+    if (next !== confirm) { setError('New passwords do not match'); return; }
+
+    setLoading(true);
+    try {
+      await apiClient.post('/auth/change-password', {
+        currentPassword: current,
+        newPassword:     next,
+      });
+      setDone(true);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'Failed to change password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const inputCls = "w-full h-10 rounded-xl border border-input bg-background px-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl animate-fade-in">
+
+        {/* Header */}
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-lg font-semibold">Change Password</h2>
+          <button onClick={onClose} className="rounded-lg p-1 hover:bg-muted text-muted-foreground">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {done ? (
+          <div className="p-6 text-center space-y-3">
+            <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
+            <p className="font-semibold text-foreground">Password changed</p>
+            <p className="text-sm text-muted-foreground">
+              Your password has been updated successfully.
+            </p>
+            <button
+              onClick={onClose}
+              className="mt-2 w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90"
+            >
+              Done
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            {error && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                Current Password
+              </label>
+              <input
+                type={show ? 'text' : 'password'}
+                className={inputCls}
+                value={current}
+                onChange={e => setCurrent(e.target.value)}
+                autoComplete="current-password"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                New Password
+              </label>
+              <input
+                type={show ? 'text' : 'password'}
+                className={inputCls}
+                value={next}
+                onChange={e => setNext(e.target.value)}
+                autoComplete="new-password"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                Confirm New Password
+              </label>
+              <input
+                type={show ? 'text' : 'password'}
+                className={inputCls}
+                value={confirm}
+                onChange={e => setConfirm(e.target.value)}
+                autoComplete="new-password"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShow(s => !s)}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {show ? 'Hide passwords' : 'Show passwords'}
+            </button>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading || !current || !next || !confirm}
+                className="flex-1 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60"
+              >
+                {loading ? 'Saving…' : 'Update Password'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── User dropdown ─────────────────────────────────────────────────────────────
 
 function UserMenu() {
   const [open, setOpen] = useState(false);
+  const [showChangePw, setShowChangePw] = useState(false);
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   if (!user) return null;
@@ -98,7 +241,7 @@ function UserMenu() {
               </button>
               <button
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors"
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); setShowChangePw(true); }}
               >
                 <KeyRound className="h-4 w-4 text-muted-foreground" />
                 Change Password
@@ -115,6 +258,8 @@ function UserMenu() {
           </div>
         </>
       )}
+
+      {showChangePw && <ChangePasswordModal onClose={() => setShowChangePw(false)} />}
     </div>
   );
 }
