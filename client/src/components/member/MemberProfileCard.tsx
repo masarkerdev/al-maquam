@@ -72,9 +72,8 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
     const fd = new FormData();
     fd.append('photo', file);
     try {
-      // Use the member's own id against the existing /:id/photo route
-      // (MEMBER may upload their own photo).
-      const { data } = await apiClient.post(`/members/${profile.id}/photo`, fd, {
+      // Self-service route — resolves the member from the auth token.
+      const { data } = await apiClient.post('/members/me/photo', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       // Response may be { photoUrl } or the full member object — both expose photoUrl.
