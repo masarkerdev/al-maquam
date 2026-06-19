@@ -7,6 +7,7 @@
  *  4 stat cards: Expected · Paid · Due · Rate
  *  Timeline (full width)
  *  [Due Contributions]  [Notice Board]   ← 2-column
+ *  Monthly Contributions by Member (full width)
  *  Payment History (full width)
  * ─────────────────────────────────────────────────
  *
@@ -22,6 +23,7 @@ import { ContributionTimeline }     from '@/components/member/ContributionTimeli
 import { DueContributionsList }     from '@/components/member/DueContributionsList';
 import { PaymentHistory }           from '@/components/member/PaymentHistory';
 import { NoticeBoard }              from '@/components/member/NoticeBoard';
+import { MonthlyContributionMatrix } from '@/components/dashboard/MonthlyContributionMatrix';
 
 // ── No-profile fallback ────────────────────────────────────────────────────────
 
@@ -110,6 +112,9 @@ export function MemberDashboardPage() {
           loading={dashLoad}
         />
       </div>
+
+      {/* ── Monthly contributions by member (shared ledger) ──────────────────── */}
+      <MonthlyContributionMatrix />
 
       {/* ── Full payment history ─────────────────────────────────────────────── */}
       <PaymentHistory

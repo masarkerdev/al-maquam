@@ -10,7 +10,8 @@ const STAFF = [RoleName.SUPER_ADMIN, RoleName.ADMIN, RoleName.ACCOUNTANT] as con
 router.use(authGuard);
 
 router.get('/admin', rbacGuard(...STAFF), dashboardController.admin);
-router.get('/monthly-matrix', rbacGuard(...STAFF), dashboardController.monthlyMatrix);
+// Monthly matrix is visible to staff AND members (shared contribution ledger)
+router.get('/monthly-matrix', rbacGuard(...STAFF, RoleName.MEMBER), dashboardController.monthlyMatrix);
 router.get('/member', rbacGuard(RoleName.MEMBER), dashboardController.member);
 
 export default router;
