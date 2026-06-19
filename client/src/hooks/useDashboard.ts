@@ -4,6 +4,7 @@
  * KPI data    : /dashboard/admin · /members/stats · /reports/financial-summary
  * Expense chart: /expenses/yearly-report  (full year in one call → byMonth)
  * Collection  : 12 parallel /contributions/monthly-report calls (staleTime 10 min)
+ * Matrix      : /dashboard/monthly-matrix  (member × month grid for one year)
  */
 
 import { useQuery, useQueries } from '@tanstack/react-query';
@@ -38,6 +39,16 @@ export function useFinancialSummary() {
   return useQuery({
     queryKey: ['reports', 'financial-summary'],
     queryFn:  async () => { const { data } = await dashboardApi.getFinancialSummary(); return data.data; },
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+// ── Monthly matrix hook ───────────────────────────────────────────────────────
+
+export function useMonthlyMatrix(year: number) {
+  return useQuery({
+    queryKey: ['dashboard', 'monthly-matrix', year],
+    queryFn:  async () => { const { data } = await dashboardApi.getMonthlyMatrix(year); return data.data; },
     staleTime: 1000 * 60 * 5,
   });
 }

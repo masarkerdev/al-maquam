@@ -60,6 +60,62 @@ export const dashboardService = {
     };
   },
 
+  /**
+   * Member-by-month contribution matrix for a calendar year.
+   *
+   * Returns one row per (non-deleted) member with 12 monthly paid amounts,
+   * plus per-month column totals and a grand total. Dynamic by year — pass
+   * the requested year; new members appear automatically as new rows.
+   */
+  async monthlyMatrix(year: number) {
+    const [members, contributions] = await Promise.all([
+      // All current (non-deleted) members, ordered like the membership list
+      prisma.memberProfile.findMany({
+        where: { deletedAt: null },
+        orderBy: { membershipNo: 'asc' },
+        select: { id: true, membershipNo: true, fullName: true, status: true },
+      }),
+      // Every payment made within the requested year (any status, money in)
+      prisma.contribution.findMany({
+        where: { periodYear: year, amountPaid: { gt: 0 } },
+        select: { memberId: true, periodMonth: true, amountPaid: true },
+      }),
+    ]);
+
+    // member id → 12-slot array (Jan..Dec)
+    const byMember = new Map<string, number[]>();
+    for (const m of members) byMember.set(m.id, Array(12).fill(0));
+    for (const c of contributions) {
+      const arr = byMember.get(c.memberId);
+      if (arr && c.periodMonth >= 1 && c.periodMonth <= 12) {
+        arr[c.periodMonth - 1] += num(c.amountPaid);
+      }
+    }
+
+    const rows = members.map((m, i) => {
+      const months = byMember.get(m.id) ?? Array(12).fill(0);
+      const total = months.reduce((s, v) => s + v, 0);
+      return {
+        serial: i + 1,
+        id: m.id,
+        membershipNo: m.membershipNo,
+        fullName: m.fullName,
+        status: m.status,
+        months,
+        total,
+      };
+    });
+
+    // Column totals + grand total
+    const monthlyTotals = Array(12).fill(0);
+    for (const r of rows) {
+      for (let i = 0; i < 12; i++) monthlyTotals[i] += r.months[i];
+    }
+    const grandTotal = monthlyTotals.reduce((s, v) => s + v, 0);
+
+    return { year, rows, monthlyTotals, grandTotal };
+  },
+
   async member(userId: string) {
     const profile = await prisma.memberProfile.findUnique({ where: { userId } });
     if (!profile) throw AppError.notFound('No member profile linked to this account');

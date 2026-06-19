@@ -22,6 +22,7 @@ import { RecentActivity }               from '@/components/dashboard/RecentActiv
 import { CollectionRateBar }            from '@/components/dashboard/CollectionRateBar';
 import { CollectionDonut }              from '@/components/dashboard/CollectionDonut';
 import { ExpenseCategoryBreakdown }     from '@/components/dashboard/ExpenseCategoryBreakdown';
+import { MonthlyContributionMatrix }    from '@/components/dashboard/MonthlyContributionMatrix';
 import { MemberDashboardPage } from './MemberDashboardPage';
 
 // ── Pending-expense banner ────────────────────────────────────────────────────
@@ -153,6 +154,9 @@ function AdminDashboard() {
         collected={admin?.currentMonth.collected ?? 0}
         loading={adminLoading}
       />
+
+      {/* ── Member contributions by month (matrix) ─────────────────────────── */}
+      <MonthlyContributionMatrix />
 
       {/* ── Main charts row ────────────────────────────────────────────────── */}
       <div className="grid gap-6 lg:grid-cols-2">

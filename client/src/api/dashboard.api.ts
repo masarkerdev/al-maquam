@@ -10,6 +10,25 @@ import type {
   MemberDueData,
 } from '@/types/dashboard.types';
 
+// ── Monthly matrix types (member × month grid) ──────────────────────────────
+
+export interface MatrixRow {
+  serial:       number;
+  id:           string;
+  membershipNo: string;
+  fullName:     string;
+  status:       string;
+  months:       number[]; // 12 values, Jan..Dec
+  total:        number;
+}
+
+export interface MonthlyMatrixData {
+  year:          number;
+  rows:          MatrixRow[];
+  monthlyTotals: number[]; // 12 column totals
+  grandTotal:    number;
+}
+
 export const dashboardApi = {
   // ── Admin ─────────────────────────────────────────────────────────────────
 
@@ -37,6 +56,12 @@ export const dashboardApi = {
   getContributionMonthly: (year: number, month: number) =>
     apiClient.get<ApiResponse<ContributionMonthlyData>>('/contributions/monthly-report', {
       params: { year, month },
+    }),
+
+  /** Member-by-month contribution matrix for one calendar year (staff only) */
+  getMonthlyMatrix: (year: number) =>
+    apiClient.get<ApiResponse<MonthlyMatrixData>>('/dashboard/monthly-matrix', {
+      params: { year },
     }),
 
   // ── Member ─────────────────────────────────────────────────────────────────
