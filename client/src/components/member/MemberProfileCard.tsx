@@ -1,10 +1,14 @@
 /**
  * Member profile hero card.
  * Click on avatar or "Edit Profile" to open edit modal.
+ * Also opens the edit modal automatically when the URL has ?edit=profile
+ * (used by the navbar "My Profile" link).
  */
 import { MapPin, Phone, Calendar, CreditCard, BadgeCheck, Clock, Camera, Pencil, X, Save } from 'lucide-react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { apiClient } from '@/api/client';
+import { useAuthStore } from '@/store/auth.store';
 import { cn, getInitials, formatDate, formatCurrency } from '@/lib/utils';
 import type { MemberDashboardData, MemberDueData } from '@/types/dashboard.types';
 import type { AuthUser } from '@/types/auth.types';
@@ -34,6 +38,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
   onClose: () => void;
   onSuccess: (photoUrl?: string) => void;
 }) {
+  const refreshUser = useAuthStore((s) => s.refreshUser);
   const [form, setForm] = useState({
     phone:   profile.phone   ?? '',
     email:   profile.email   ?? '',
@@ -55,6 +60,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
         email:   form.email   || undefined,
         address: form.address || undefined,
       });
+      await refreshUser().catch(() => {}); // keep navbar / global user in sync
       onSuccess(photoUrl);
       onClose();
     } catch (err: unknown) {
@@ -77,7 +83,10 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       // Response may be { photoUrl } or the full member object — both expose photoUrl.
-      setPhotoUrl(data.data?.photoUrl ?? '');
+      const newUrl = data.data?.photoUrl ?? '';
+      setPhotoUrl(newUrl);
+      // Refresh global user so the navbar avatar updates immediately.
+      await refreshUser().catch(() => {});
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
@@ -198,10 +207,21 @@ function Skeleton() {
 
 // ── Main Card ──────────────────────────────────────────────────────────────────
 export function MemberProfileCard({ user, profile, due, loading }: Props) {
-  if (loading) return <Skeleton />;
-
   const [showEdit, setShowEdit] = useState(false);
-  const [photoUrl, setPhotoUrl] = useState(profile.photoUrl ?? user.memberProfile?.photoUrl ?? '');
+  const [photoUrl, setPhotoUrl] = useState(profile?.photoUrl ?? user.memberProfile?.photoUrl ?? '');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Open the edit modal when navigated here via "My Profile" (?edit=profile)
+  useEffect(() => {
+    if (searchParams.get('edit') === 'profile') {
+      setShowEdit(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('edit');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  if (loading) return <Skeleton />;
 
   const initials    = getInitials(profile.fullName);
   const statusStyle = STATUS_STYLES[profile.status] ?? STATUS_STYLES.INACTIVE;

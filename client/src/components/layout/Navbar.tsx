@@ -36,6 +36,34 @@ function Breadcrumb() {
   );
 }
 
+// ── Avatar (photo if available, else initials) ────────────────────────────────
+
+function Avatar({ photoUrl, initials, name, size }: {
+  photoUrl?: string | null;
+  initials: string;
+  name: string;
+  size: 'sm' | 'md';
+}) {
+  const dim = size === 'sm' ? 'h-8 w-8 text-xs' : 'h-9 w-9 text-sm';
+  if (photoUrl) {
+    return (
+      <img
+        src={photoUrl}
+        alt={name}
+        className={cn('shrink-0 rounded-full object-cover', dim)}
+      />
+    );
+  }
+  return (
+    <div className={cn(
+      'flex shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold',
+      dim,
+    )}>
+      {initials}
+    </div>
+  );
+}
+
 // ── Change Password Modal ─────────────────────────────────────────────────────
 
 function ChangePasswordModal({ onClose }: { onClose: () => void }) {
@@ -188,6 +216,7 @@ function UserMenu() {
 
   const displayName = user.memberProfile?.fullName ?? user.email;
   const initials    = getInitials(displayName);
+  const photoUrl    = user.memberProfile?.photoUrl ?? '';
 
   return (
     <div className="relative">
@@ -195,10 +224,7 @@ function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-muted transition-colors"
       >
-        {/* Avatar */}
-        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-semibold">
-          {initials}
-        </div>
+        <Avatar photoUrl={photoUrl} initials={initials} name={displayName} size="sm" />
         <div className="hidden md:block text-left">
           <p className="text-sm font-medium leading-none">{displayName}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">{user.email}</p>
@@ -216,9 +242,7 @@ function UserMenu() {
           <div className="absolute right-0 top-full z-20 mt-1.5 w-56 rounded-lg border bg-popover shadow-lg animate-fade-in">
             {/* Header */}
             <div className="flex items-center gap-3 border-b px-4 py-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold">
-                {initials}
-              </div>
+              <Avatar photoUrl={photoUrl} initials={initials} name={displayName} size="md" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{displayName}</p>
                 <span className={cn(
@@ -234,7 +258,7 @@ function UserMenu() {
             <div className="p-1">
               <button
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors"
-                onClick={() => { setOpen(false); navigate('/dashboard'); }}
+                onClick={() => { setOpen(false); navigate('/dashboard?edit=profile'); }}
               >
                 <User className="h-4 w-4 text-muted-foreground" />
                 My Profile
