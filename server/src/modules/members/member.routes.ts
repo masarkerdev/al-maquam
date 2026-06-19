@@ -1,22 +1,24 @@
 /**
  * Member routes
  * ─────────────────────────────────────────────────────────────────────────────
- * Route ordering matters: fixed paths (/stats, /search, /next-no) must come
- * BEFORE the parameterised /:id routes, otherwise Express matches them as IDs.
+ * Route ordering matters: fixed paths (/stats, /search, /next-no, /me/profile)
+ * must come BEFORE the parameterised /:id routes, otherwise Express matches them
+ * as IDs.
  *
  * RBAC summary
  * ┌───────────────────────────────────────────┬────────────────────────────┐
  * │ Endpoint                                  │ Allowed roles              │
  * ├───────────────────────────────────────────┼────────────────────────────┤
- * │ GET  /stats                               │ SUPER_ADMIN ADMIN ACCT     │
- * │ GET  /search                              │ SUPER_ADMIN ADMIN ACCT     │
- * │ GET  /next-no                             │ SUPER_ADMIN ADMIN          │
- * │ GET  /                                    │ SUPER_ADMIN ADMIN ACCT     │
- * │ POST /                                    │ SUPER_ADMIN ADMIN          │
- * │ GET  /:id                                 │ All (MEMBER = own only)    │
- * │ GET  /:id/profile                         │ All (MEMBER = own only)    │
- * │ GET  /:id/stats                           │ All (MEMBER = own only)    │
- * │ GET  /:id/contributions                   │ All (MEMBER = own only)    │
+ * │ GET   /stats                              │ SUPER_ADMIN ADMIN ACCT     │
+ * │ GET   /search                             │ SUPER_ADMIN ADMIN ACCT     │
+ * │ GET   /next-no                            │ SUPER_ADMIN ADMIN          │
+ * │ PATCH /me/profile                         │ Self (logged-in member)    │
+ * │ GET   /                                   │ SUPER_ADMIN ADMIN ACCT     │
+ * │ POST  /                                   │ SUPER_ADMIN ADMIN          │
+ * │ GET   /:id                                │ All (MEMBER = own only)    │
+ * │ GET   /:id/profile                        │ All (MEMBER = own only)    │
+ * │ GET   /:id/stats                          │ All (MEMBER = own only)    │
+ * │ GET   /:id/contributions                  │ All (MEMBER = own only)    │
  * │ PATCH /:id                                │ SUPER_ADMIN ADMIN          │
  * │ PATCH /:id/status                         │ SUPER_ADMIN ADMIN          │
  * │ DELETE /:id                               │ SUPER_ADMIN                │
@@ -61,6 +63,42 @@ router.get('/search',  requireStaff, validate(searchMembersSchema), memberContro
 
 /** Next auto-generated membership number for a given prefix */
 router.get('/next-no', requireAdmin,  memberController.nextMembershipNo);
+
+/**
+ * PATCH /members/me/profile  — self-service.
+ * The logged-in member updates their OWN contact info (phone / email / address).
+ * No admin role required; resolves the member from the authenticated user.
+ */
+router.patch(
+  '/me/profile',
+  asyncHandler(async (req, res) => {
+    const userId = req.user!.id;
+
+    const profile = await prisma.memberProfile.findFirst({
+      where:  { userId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!profile) throw AppError.notFound('No member profile linked to this account');
+
+    const { phone, email, address } = (req.body ?? {}) as {
+      phone?: string;
+      email?: string;
+      address?: string;
+    };
+
+    const updated = await prisma.memberProfile.update({
+      where: { id: profile.id },
+      data: {
+        // Only touch fields that were actually sent (empty ones are omitted by the form).
+        ...(phone   !== undefined ? { phone }   : {}),
+        ...(email   !== undefined ? { email }   : {}),
+        ...(address !== undefined ? { address } : {}),
+      },
+    });
+
+    return ok(res, updated);
+  }),
+);
 
 // ── Collection ────────────────────────────────────────────────────────────────
 
@@ -137,10 +175,9 @@ router.post(
   memberController.restore,
 );
 
-/**
-// Photo routes handled by photo.routes.ts (Cloudinary)
-  );
-
+// ── Photo routes ──────────────────────────────────────────────────────────────
+// Member photo upload/delete (POST / DELETE  /:id/photo) is registered in
+// photo.routes.ts (Cloudinary + multer). A MEMBER may edit their own photo.
 
 /**
  * POST /members/:id/approve — Super Admin approves a pending registration

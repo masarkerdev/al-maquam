@@ -67,16 +67,22 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
     setPhotoLoading(true);
     const fd = new FormData();
     fd.append('photo', file);
     try {
-      const { data } = await apiClient.post('/members/me/photo', fd, {
+      // Use the member's own id against the existing /:id/photo route
+      // (MEMBER may upload their own photo).
+      const { data } = await apiClient.post(`/members/${profile.id}/photo`, fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      setPhotoUrl(data.data.photoUrl);
-    } catch {
-      setError('Photo upload failed. Please try again.');
+      // Response may be { photoUrl } or the full member object — both expose photoUrl.
+      setPhotoUrl(data.data?.photoUrl ?? '');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'Photo upload failed. Please try again.');
     } finally { setPhotoLoading(false); }
   };
 
