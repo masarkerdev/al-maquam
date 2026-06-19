@@ -148,15 +148,17 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
   const now = new Date();
   const [year,  setYear]  = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
+  const [amount, setAmount] = useState(5000); // custom amount per member (default ৳5,000)
   const [loading, setLoading] = useState(false);
-  const [result,  setResult]  = useState<{ created: number; skipped: number } | null>(null);
+  const [result,  setResult]  = useState<{ created: number; skipped: number; rate?: number } | null>(null);
   const [error,   setError]   = useState('');
 
   const handleGenerate = async () => {
     setError('');
     setLoading(true);
     try {
-      const { data } = await apiClient.post('/contributions/generate', { year, month });
+      // amountDue → backend uses this as the per-member rate (falls back to ৳5,000 if omitted)
+      const { data } = await apiClient.post('/contributions/generate', { year, month, amountDue: amount });
       setResult(data.data);
       onSuccess();
     } catch (err: unknown) {
@@ -179,7 +181,7 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
         </div>
         <div className="p-6 space-y-4">
           <p className="text-sm text-muted-foreground">
-            Creates ৳5,000 contribution for every active member for the selected month.
+            Creates a {formatCurrency(amount || 0)} contribution for every active member for the selected month.
           </p>
 
           {error && (
@@ -190,7 +192,10 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center space-y-1">
               <CheckCircle2 className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
               <p className="font-semibold text-emerald-800">Generated!</p>
-              <p className="text-sm text-emerald-700">{result.created} created · {result.skipped} already existed</p>
+              <p className="text-sm text-emerald-700">
+                {result.created} created · {result.skipped} already existed
+                {result.rate ? ` · ${formatCurrency(result.rate)} each` : ''}
+              </p>
               <button onClick={onClose} className="mt-3 w-full rounded-lg bg-emerald-600 text-white py-2 text-sm font-semibold hover:bg-emerald-700">
                 Done
               </button>
@@ -211,11 +216,28 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
                   </select>
                 </div>
               </div>
+
+              {/* Custom amount per member */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">Amount per member (BDT)</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="100"
+                  className={selectCls + ' w-full'}
+                  value={amount}
+                  onChange={e => setAmount(Number(e.target.value))}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Default ৳5,000 — change it for a special month (e.g. ৳15,500).
+                </p>
+              </div>
+
               <div className="flex gap-3">
                 <button onClick={onClose} className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">
                   Cancel
                 </button>
-                <button onClick={handleGenerate} disabled={loading}
+                <button onClick={handleGenerate} disabled={loading || amount <= 0}
                   className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
                   {loading ? 'Generating…' : 'Generate'}
                 </button>
