@@ -347,3 +347,17 @@ model ActivityLog {
   @@index([createdAt])
   @@map("activity_logs")
 }
+
+
+model Setting {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @default("Al Maqam Foundation")
+  address     String?
+  phone       String?
+  email       String?
+  monthlyRate Decimal  @default(5000) @map("monthly_rate") @db.Decimal(12, 2)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}

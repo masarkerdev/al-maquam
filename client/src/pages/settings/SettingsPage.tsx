@@ -1,25 +1,30 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Settings, Building2, CreditCard, KeyRound, Save, CheckCircle2 } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, CreditCard, KeyRound, Save, CheckCircle2 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { useAuthStore } from '@/store/auth.store';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface FoundationSettings {
-  name: string;
-  address: string;
-  phone: string;
-  email: string;
+  name:        string;
+  address:     string;
+  phone:       string;
+  email:       string;
   monthlyRate: number;
-  fiscalYearStartMonth: number;
 }
 
-const MONTHS = [
-  'January','February','March','April','May','June',
-  'July','August','September','October','November','December',
-];
+// ── Shared settings query ─────────────────────────────────────────────────────
+function useSettings() {
+  return useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('/settings');
+      return data.data as FoundationSettings;
+    },
+  });
+}
 
-// ── Input component ───────────────────────────────────────────────────────────
+// ── Small UI helpers ──────────────────────────────────────────────────────────
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
@@ -33,40 +38,51 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const inputCls = "w-full h-10 rounded-xl border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring transition-colors";
 
-// ── Foundation Info Section ───────────────────────────────────────────────────
-function FoundationSection() {
+function SaveButton({ saved, onClick }: { saved: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick}
+      className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
+      {saved
+        ? <><CheckCircle2 className="h-4 w-4" />Saved!</>
+        : <><Save className="h-4 w-4" />Save Changes</>}
+    </button>
+  );
+}
+
+function FormSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="h-10 rounded-xl bg-muted animate-pulse" />
+      ))}
+    </div>
+  );
+}
+
+// ── Foundation Info Section (name / phone / address / email) ───────────────────
+function FoundationInfoSection() {
   const queryClient = useQueryClient();
+  const { data, isLoading } = useSettings();
+  const [form,  setForm]  = useState<FoundationSettings | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['settings'],
-    queryFn: async () => {
-      try {
-        const { data } = await apiClient.get('/settings');
-        return data.data as FoundationSettings;
-      } catch {
-        // Return defaults if settings not yet saved
-        return {
-          name: 'Al Maqam Foundation',
-          address: 'Olua, Brahmanpara, Cumilla',
-          phone: '',
-          email: '',
-          monthlyRate: 5000,
-          fiscalYearStartMonth: 1,
-        } as FoundationSettings;
-      }
-    },
-  });
+  const current = form ?? data ?? null;
+  if (isLoading || !current) return <FormSkeleton />;
 
-  const [form, setForm] = useState<FoundationSettings | null>(null);
-  const currentForm = form ?? data ?? null;
+  const update = (key: keyof FoundationSettings, value: string) =>
+    setForm(f => ({ ...(f ?? current), [key]: value }));
 
   const handleSave = async () => {
-    if (!currentForm) return;
     setError('');
     try {
-      await apiClient.put('/settings', currentForm);
+      // Only send the foundation-info fields — leaves monthlyRate untouched.
+      await apiClient.put('/settings', {
+        name:    current.name,
+        phone:   current.phone,
+        address: current.address,
+        email:   current.email,
+      });
       queryClient.invalidateQueries({ queryKey: ['settings'] });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -77,70 +93,82 @@ function FoundationSection() {
     }
   };
 
-  if (isLoading || !currentForm) {
-    return (
-      <div className="space-y-4">
-        {Array.from({length:4}).map((_,i) => (
-          <div key={i} className="h-10 rounded-xl bg-muted animate-pulse" />
-        ))}
-      </div>
-    );
-  }
-
-  const update = (key: keyof FoundationSettings, value: string | number) =>
-    setForm(f => ({ ...(f ?? currentForm), [key]: value }));
-
   return (
     <div className="space-y-5">
       {error && (
-        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-          {error}
-        </div>
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Foundation Name">
-          <input className={inputCls} value={currentForm.name}
+          <input className={inputCls} value={current.name}
             onChange={e => update('name', e.target.value)} />
         </Field>
         <Field label="Phone">
-          <input className={inputCls} placeholder="01XXXXXXXXX" value={currentForm.phone}
+          <input className={inputCls} placeholder="01XXXXXXXXX" value={current.phone}
             onChange={e => update('phone', e.target.value)} />
         </Field>
       </div>
 
       <Field label="Address">
         <input className={inputCls} placeholder="Village, Upazila, District"
-          value={currentForm.address} onChange={e => update('address', e.target.value)} />
+          value={current.address} onChange={e => update('address', e.target.value)} />
       </Field>
 
       <Field label="Email">
         <input type="email" className={inputCls} placeholder="info@almaqam.org"
-          value={currentForm.email} onChange={e => update('email', e.target.value)} />
+          value={current.email} onChange={e => update('email', e.target.value)} />
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Monthly Contribution Rate (BDT)">
-          <input type="number" min="0" className={inputCls}
-            value={currentForm.monthlyRate}
-            onChange={e => update('monthlyRate', Number(e.target.value))} />
-        </Field>
-        <Field label="Fiscal Year Starts In">
-          <select className={inputCls} value={currentForm.fiscalYearStartMonth}
-            onChange={e => update('fiscalYearStartMonth', Number(e.target.value))}>
-            {MONTHS.map((m, i) => <option key={i+1} value={i+1}>{m}</option>)}
-          </select>
-        </Field>
-      </div>
+      <SaveButton saved={saved} onClick={handleSave} />
+    </div>
+  );
+}
 
-      <button onClick={handleSave}
-        className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
-        {saved ? (
-          <><CheckCircle2 className="h-4 w-4" />Saved!</>
-        ) : (
-          <><Save className="h-4 w-4" />Save Changes</>
-        )}
-      </button>
+// ── Contribution Section (monthly rate only) ───────────────────────────────────
+function ContributionSection() {
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useSettings();
+  const [rate,  setRate]  = useState<number | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
+
+  const current = rate ?? data?.monthlyRate ?? null;
+  if (isLoading || current === null) return <FormSkeleton rows={1} />;
+
+  const handleSave = async () => {
+    setError('');
+    try {
+      // Only send monthlyRate — leaves foundation info untouched.
+      await apiClient.put('/settings', { monthlyRate: current });
+      queryClient.invalidateQueries({ queryKey: ['settings'] });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'Failed to save settings');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
+      )}
+
+      <Field label="Monthly Contribution Rate (BDT)">
+        <input type="number" min="0" className={inputCls}
+          value={current}
+          onChange={e => setRate(Number(e.target.value))} />
+      </Field>
+
+      <p className="rounded-xl bg-muted/40 border px-4 py-3 text-sm text-muted-foreground">
+        This rate is used as the <span className="font-medium text-foreground">default amount</span> when
+        you generate monthly contributions. You can still override it for any single month at generation time.
+      </p>
+
+      <SaveButton saved={saved} onClick={handleSave} />
     </div>
   );
 }
@@ -232,8 +260,8 @@ export function SettingsPage() {
   const isAdmin  = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
 
   const tabs = [
-    isAdmin && { id: 'foundation', label: 'Foundation Info', icon: Building2 },
-    isAdmin && { id: 'contribution', label: 'Contribution', icon: CreditCard },
+    isAdmin && { id: 'foundation',   label: 'Foundation Info', icon: Building2 },
+    isAdmin && { id: 'contribution', label: 'Contribution',    icon: CreditCard },
     { id: 'password', label: 'Change Password', icon: KeyRound },
   ].filter(Boolean) as { id: string; label: string; icon: React.ElementType }[];
 
@@ -280,7 +308,7 @@ export function SettingsPage() {
                 <Building2 className="h-5 w-5 text-muted-foreground" />
                 <h2 className="text-base font-semibold">Foundation Information</h2>
               </div>
-              <FoundationSection />
+              <FoundationInfoSection />
             </div>
           )}
 
@@ -290,7 +318,7 @@ export function SettingsPage() {
                 <CreditCard className="h-5 w-5 text-muted-foreground" />
                 <h2 className="text-base font-semibold">Contribution Settings</h2>
               </div>
-              <FoundationSection />
+              <ContributionSection />
             </div>
           )}
 

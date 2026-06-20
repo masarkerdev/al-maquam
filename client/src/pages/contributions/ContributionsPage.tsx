@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, Search } from 'lucide-react';
 import { apiClient } from '@/api/client';
@@ -148,10 +148,23 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
   const now = new Date();
   const [year,  setYear]  = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
-  const [amount, setAmount] = useState(5000); // custom amount per member (default ৳5,000)
+  const [amount, setAmount] = useState(5000); // per-member amount; default comes from settings below
+  const [amountTouched, setAmountTouched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result,  setResult]  = useState<{ created: number; skipped: number; rate?: number } | null>(null);
   const [error,   setError]   = useState('');
+
+  // Default the amount to the saved monthly rate (Settings → Contribution).
+  const { data: settings } = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('/settings');
+      return data.data as { monthlyRate: number };
+    },
+  });
+  useEffect(() => {
+    if (settings?.monthlyRate && !amountTouched) setAmount(settings.monthlyRate);
+  }, [settings, amountTouched]);
 
   const handleGenerate = async () => {
     setError('');
@@ -226,10 +239,10 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
                   step="100"
                   className={selectCls + ' w-full'}
                   value={amount}
-                  onChange={e => setAmount(Number(e.target.value))}
+                  onChange={e => { setAmount(Number(e.target.value)); setAmountTouched(true); }}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Default ৳5,000 — change it for a special month (e.g. ৳15,500).
+                  Default comes from Settings — change it for a special month (e.g. ৳15,500).
                 </p>
               </div>
 
