@@ -57,4 +57,62 @@ export const userService = {
     // Soft-disable rather than hard delete to preserve audit trails
     return prisma.user.update({ where: { id }, data: { isActive: false }, select: safeSelect });
   },
+
+  /**
+   * Permanently delete a user account.
+   * Safety rails:
+   *  - cannot delete your own account
+   *  - cannot delete the only remaining Super Admin
+   *  - a linked member profile is UNLINKED (kept), not destroyed
+   *  - the user's activity-log rows are removed so the FK doesn't block deletion
+   */
+  async remove(id: string, currentUserId: string) {
+    if (id === currentUserId) {
+      throw AppError.badRequest('You cannot delete your own account.');
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        role: { select: { name: true } },
+        memberProfile: { select: { id: true } },
+      },
+    });
+    if (!user) throw AppError.notFound('User not found');
+
+    // Keep at least one Super Admin in the system
+    if (user.role.name === RoleName.SUPER_ADMIN) {
+      const superAdmins = await prisma.user.count({
+        where: { role: { name: RoleName.SUPER_ADMIN } },
+      });
+      if (superAdmins <= 1) {
+        throw AppError.badRequest('Cannot delete the only Super Admin account.');
+      }
+    }
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        // Unlink (don't destroy) any linked member profile
+        if (user.memberProfile) {
+          await tx.memberProfile.update({
+            where: { id: user.memberProfile.id },
+            data: { userId: null },
+          });
+        }
+        // Remove this user's activity-log rows (they reference the user id)
+        await tx.activityLog.deleteMany({ where: { userId: id } });
+        // Finally, delete the account
+        await tx.user.delete({ where: { id } });
+      });
+    } catch (err: unknown) {
+      // Foreign-key constraint → user is still referenced elsewhere
+      if ((err as { code?: string })?.code === 'P2003') {
+        throw AppError.badRequest(
+          'This account is linked to other records and cannot be deleted. Deactivate it instead.',
+        );
+      }
+      throw err;
+    }
+  },
 };

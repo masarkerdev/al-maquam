@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Plus, UserX, UserCheck, KeyRound } from 'lucide-react';
+import { ShieldCheck, Plus, UserX, UserCheck, KeyRound, Trash2 } from 'lucide-react';
 import { apiClient } from '@/api/client';
+import { useAuthStore } from '@/store/auth.store';
 import { cn, formatDate, getInitials } from '@/lib/utils';
 
 interface User {
@@ -198,11 +199,69 @@ function ResetPasswordModal({ user, onClose, onSuccess }: {
   );
 }
 
+// ── Delete Confirm Modal ──────────────────────────────────────────────────────
+function DeleteUserModal({ user, onClose, onSuccess }: {
+  user: User; onClose: () => void; onSuccess: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState('');
+
+  const handleDelete = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await apiClient.delete(`/users/${user.id}`);
+      onSuccess();
+      onClose();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'Failed to delete user');
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl animate-fade-in">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-lg font-semibold text-red-600">Delete User Account</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+          <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+            Permanently delete <strong>{user.email}</strong>? This cannot be undone.
+          </div>
+
+          {user.memberProfile && (
+            <p className="text-xs text-muted-foreground">
+              Linked member <strong>{user.memberProfile.fullName}</strong> ({user.memberProfile.membershipNo}) will
+              be kept — only the login account is removed.
+            </p>
+          )}
+
+          <div className="flex gap-3 pt-1">
+            <button onClick={onClose}
+              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+            <button onClick={handleDelete} disabled={loading}
+              className="flex-1 rounded-lg bg-red-600 text-white py-2 text-sm font-semibold hover:bg-red-700 disabled:opacity-60">
+              {loading ? 'Deleting…' : 'Delete Permanently'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function UsersPage() {
-  const [showAdd,   setShowAdd]   = useState(false);
-  const [resetUser, setResetUser] = useState<User | null>(null);
+  const [showAdd,    setShowAdd]    = useState(false);
+  const [resetUser,  setResetUser]  = useState<User | null>(null);
+  const [deleteUser, setDeleteUser] = useState<User | null>(null);
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuthStore();
 
   const { data, isLoading } = useQuery({
     queryKey: ['users'],
@@ -273,6 +332,7 @@ export function UsersPage() {
             <tbody className="divide-y">
               {users.map((u, i) => {
                 const roleCfg = ROLE_CONFIG[u.role?.name] ?? ROLE_CONFIG.MEMBER;
+                const isSelf  = u.id === currentUser?.id;
                 return (
                   <tr key={u.id} className={cn('hover:bg-muted/30', i%2===0?'bg-background':'bg-slate-50/50')}>
                     {/* User */}
@@ -349,6 +409,17 @@ export function UsersPage() {
                             : <><UserCheck className="h-3 w-3" />Activate</>
                           }
                         </button>
+
+                        {/* Delete (hidden for your own account) */}
+                        {!isSelf && (
+                          <button
+                            onClick={() => setDeleteUser(u)}
+                            className="flex items-center gap-1 rounded-lg bg-red-50 text-red-700 px-2.5 py-1 text-xs font-medium hover:bg-red-100 transition-colors"
+                            title="Delete account"
+                          >
+                            <Trash2 className="h-3 w-3" />Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -359,8 +430,9 @@ export function UsersPage() {
         </div>
       )}
 
-      {showAdd   && <AddUserModal    onClose={() => setShowAdd(false)}   onSuccess={refresh} />}
-      {resetUser && <ResetPasswordModal user={resetUser} onClose={() => setResetUser(null)} onSuccess={refresh} />}
+      {showAdd    && <AddUserModal    onClose={() => setShowAdd(false)}   onSuccess={refresh} />}
+      {resetUser  && <ResetPasswordModal user={resetUser}  onClose={() => setResetUser(null)}  onSuccess={refresh} />}
+      {deleteUser && <DeleteUserModal    user={deleteUser} onClose={() => setDeleteUser(null)} onSuccess={refresh} />}
     </div>
   );
 }

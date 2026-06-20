@@ -19,4 +19,8 @@ export const userController = {
     await userService.deactivate(req.params.id);
     return noContent(res, 'User deactivated');
   }),
+  remove: asyncHandler(async (req, res) => {
+    await userService.remove(req.params.id, req.user!.id);
+    return noContent(res, 'User deleted');
+  }),
 };

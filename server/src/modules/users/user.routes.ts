@@ -14,6 +14,8 @@ router.use(authGuard, rbacGuard(RoleName.SUPER_ADMIN));
 router.get('/', validate(listUsersSchema), userController.list);
 router.post('/', validate(createUserSchema), userController.create);
 router.patch('/:id', validate(updateUserSchema), userController.update);
-router.delete('/:id', validate(userIdSchema), userController.deactivate);
+
+// Hard delete — permanently removes the account (with safety rails in the service)
+router.delete('/:id', validate(userIdSchema), userController.remove);
 
 export default router;
