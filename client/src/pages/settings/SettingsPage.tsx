@@ -13,6 +13,15 @@ interface FoundationSettings {
   monthlyRate: number;
 }
 
+// ── Defaults (shown until the backend responds) ───────────────────────────────
+const DEFAULTS: FoundationSettings = {
+  name:        'Al Maqam Foundation',
+  address:     '',
+  phone:       '',
+  email:       '',
+  monthlyRate: 5000,
+};
+
 // ── Shared settings query ─────────────────────────────────────────────────────
 function useSettings() {
   return useQuery({
@@ -21,7 +30,17 @@ function useSettings() {
       const { data } = await apiClient.get('/settings');
       return data.data as FoundationSettings;
     },
+    retry: false, // fail fast so the form shows instead of spinning forever
   });
+}
+
+function BackendWarning() {
+  return (
+    <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+      Couldn't load saved settings — the settings backend may not be live yet.
+      You can still edit below, but <span className="font-medium">Save</span> won't work until the backend is deployed.
+    </div>
+  );
 }
 
 // ── Small UI helpers ──────────────────────────────────────────────────────────
@@ -62,13 +81,14 @@ function FormSkeleton({ rows = 4 }: { rows?: number }) {
 // ── Foundation Info Section (name / phone / address / email) ───────────────────
 function FoundationInfoSection() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useSettings();
+  const { data, isLoading, isError } = useSettings();
   const [form,  setForm]  = useState<FoundationSettings | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
-  const current = form ?? data ?? null;
-  if (isLoading || !current) return <FormSkeleton />;
+  if (isLoading) return <FormSkeleton />;
+  const base = data ?? DEFAULTS;
+  const current = form ?? base;
 
   const update = (key: keyof FoundationSettings, value: string) =>
     setForm(f => ({ ...(f ?? current), [key]: value }));
@@ -95,6 +115,7 @@ function FoundationInfoSection() {
 
   return (
     <div className="space-y-5">
+      {isError && <BackendWarning />}
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
       )}
@@ -128,13 +149,13 @@ function FoundationInfoSection() {
 // ── Contribution Section (monthly rate only) ───────────────────────────────────
 function ContributionSection() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useSettings();
+  const { data, isLoading, isError } = useSettings();
   const [rate,  setRate]  = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
-  const current = rate ?? data?.monthlyRate ?? null;
-  if (isLoading || current === null) return <FormSkeleton rows={1} />;
+  if (isLoading) return <FormSkeleton rows={1} />;
+  const current = rate ?? data?.monthlyRate ?? DEFAULTS.monthlyRate;
 
   const handleSave = async () => {
     setError('');
@@ -153,6 +174,7 @@ function ContributionSection() {
 
   return (
     <div className="space-y-5">
+      {isError && <BackendWarning />}
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
       )}

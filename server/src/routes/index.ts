@@ -10,6 +10,7 @@ import noticeRoutes from '../modules/notices/notice.routes';
 import meetingRoutes from '../modules/meetings/meeting.routes';
 import reportRoutes from '../modules/reports/report.routes';
 import dashboardRoutes from '../modules/dashboard/dashboard.routes';
+import settingsRoutes from '../modules/settings/settings.routes';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/notices', noticeRoutes);
 router.use('/meetings', meetingRoutes);
 router.use('/reports', reportRoutes);
 router.use('/dashboard', dashboardRoutes);
+router.use('/settings', settingsRoutes);
 
 export default router;
