@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Plus, Eye, Phone, Mail, Calendar, Users, UserCheck, Clock } from 'lucide-react';
 import { apiClient } from '@/api/client';
-import { cn, formatDate, formatCurrency, getInitials } from '@/lib/utils';
+import { cn, formatDate, formatCurrency, getInitials, toBengaliDigits } from '@/lib/utils';
+import { statusLabel } from '@/lib/constants';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Member {
@@ -51,7 +52,7 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to add member');
+      setError(msg ?? 'সদস্য যোগ ব্যর্থ হয়েছে');
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,7 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
       <div className="w-full max-w-lg rounded-2xl bg-card shadow-xl animate-fade-in">
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Add New Member</h2>
+          <h2 className="text-lg font-semibold">নতুন সদস্য যোগ</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
 
@@ -78,31 +79,31 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Membership No *</label>
+              <label className="text-xs font-medium text-muted-foreground">সদস্য নম্বর *</label>
               <input className={inputCls} placeholder="AMF-0001" required
                 value={form.membershipNo} onChange={e => setForm(f => ({ ...f, membershipNo: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Join Date *</label>
+              <label className="text-xs font-medium text-muted-foreground">যোগদানের তারিখ *</label>
               <input className={inputCls} type="date" required
                 value={form.joinDate} onChange={e => setForm(f => ({ ...f, joinDate: e.target.value }))} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Full Name *</label>
-            <input className={inputCls} placeholder="Abdullah Rahman" required
+            <label className="text-xs font-medium text-muted-foreground">পূর্ণ নাম *</label>
+            <input className={inputCls} placeholder="আব্দুল্লাহ রহমান" required
               value={form.fullName} onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Phone *</label>
+              <label className="text-xs font-medium text-muted-foreground">ফোন *</label>
               <input className={inputCls} placeholder="01XXXXXXXXX" required
                 value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Monthly Rate (BDT)</label>
+              <label className="text-xs font-medium text-muted-foreground">মাসিক হার (৳)</label>
               <input className={inputCls} type="number" min="0"
                 value={form.monthlyContributionAmount}
                 onChange={e => setForm(f => ({ ...f, monthlyContributionAmount: Number(e.target.value) }))} />
@@ -110,14 +111,14 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Email</label>
+            <label className="text-xs font-medium text-muted-foreground">ইমেইল</label>
             <input className={inputCls} type="email" placeholder="member@example.com"
               value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Address</label>
-            <input className={inputCls} placeholder="Chittagong, Bangladesh"
+            <label className="text-xs font-medium text-muted-foreground">ঠিকানা</label>
+            <input className={inputCls} placeholder="চট্টগ্রাম, বাংলাদেশ"
               value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
           </div>
 
@@ -125,11 +126,11 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
               className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted transition-colors">
-              Cancel
+              বাতিল
             </button>
             <button type="submit" disabled={loading}
               className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors">
-              {loading ? 'Adding…' : 'Add Member'}
+              {loading ? 'যোগ হচ্ছে…' : 'সদস্য যোগ'}
             </button>
           </div>
         </form>
@@ -159,7 +160,7 @@ function MemberCard({ member, onClick, onApprove }: { member: Member; onClick: (
           <div className="flex items-center justify-between gap-2">
             <p className="font-semibold text-foreground truncate">{member.fullName}</p>
             <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', STATUS_CLS[member.status])}>
-              {member.status}
+              {statusLabel(member.status)}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5 font-mono">{member.membershipNo}</p>
@@ -174,14 +175,14 @@ function MemberCard({ member, onClick, onApprove }: { member: Member; onClick: (
               </div>
             )}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Calendar className="h-3 w-3" />Joined {formatDate(member.joinDate)}
+              <Calendar className="h-3 w-3" />যোগদান {formatDate(member.joinDate)}
             </div>
           </div>
         </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t pt-3">
-        <span className="text-xs text-muted-foreground">Monthly rate</span>
+        <span className="text-xs text-muted-foreground">মাসিক হার</span>
         <span className="text-sm font-semibold text-primary">
           {formatCurrency(member.monthlyContributionAmount)}
         </span>
@@ -189,7 +190,7 @@ function MemberCard({ member, onClick, onApprove }: { member: Member; onClick: (
       {member.status === 'INACTIVE' && onApprove && (
         <button onClick={e => { e.stopPropagation(); onApprove(member.id); }}
           className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg bg-emerald-100 text-emerald-700 px-3 py-1.5 text-xs font-semibold hover:bg-emerald-200 transition-colors">
-          <UserCheck className="h-3.5 w-3.5" />Approve Member
+          <UserCheck className="h-3.5 w-3.5" />সদস্য অনুমোদন
         </button>
       )}
     </div>
@@ -230,7 +231,7 @@ function EditMemberModal({ member, onClose, onSuccess }: {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to update member');
+      setError(msg ?? 'সদস্য আপডেট ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 
@@ -240,67 +241,67 @@ function EditMemberModal({ member, onClose, onSuccess }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-lg rounded-2xl bg-card shadow-xl animate-fade-in max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
-          <h2 className="text-lg font-semibold">Edit Member</h2>
+          <h2 className="text-lg font-semibold">সদস্য সম্পাদনা</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Full Name *</label>
+            <label className="text-xs font-medium text-muted-foreground">পূর্ণ নাম *</label>
             <input className={inputCls} required value={form.fullName}
               onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Phone *</label>
+              <label className="text-xs font-medium text-muted-foreground">ফোন *</label>
               <input className={inputCls} required value={form.phone}
                 onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Join Date</label>
+              <label className="text-xs font-medium text-muted-foreground">যোগদানের তারিখ</label>
               <input type="date" className={inputCls} value={form.joinDate}
                 onChange={e => setForm(f => ({ ...f, joinDate: e.target.value }))} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Email</label>
+            <label className="text-xs font-medium text-muted-foreground">ইমেইল</label>
             <input type="email" className={inputCls} value={form.email}
               onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Address</label>
+            <label className="text-xs font-medium text-muted-foreground">ঠিকানা</label>
             <input className={inputCls} value={form.address}
               onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Monthly Rate (BDT)</label>
+              <label className="text-xs font-medium text-muted-foreground">মাসিক হার (৳)</label>
               <input type="number" min="0" className={inputCls}
                 value={form.monthlyContributionAmount}
                 onChange={e => setForm(f => ({ ...f, monthlyContributionAmount: Number(e.target.value) }))} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Status</label>
+              <label className="text-xs font-medium text-muted-foreground">অবস্থা</label>
               <select className={inputCls} value={form.status}
                 onChange={e => setForm(f => ({ ...f, status: e.target.value as Member['status'] }))}>
-                <option value="ACTIVE">Active</option>
-                <option value="INACTIVE">Inactive</option>
-                <option value="SUSPENDED">Suspended</option>
+                <option value="ACTIVE">সক্রিয়</option>
+                <option value="INACTIVE">নিষ্ক্রিয়</option>
+                <option value="SUSPENDED">স্থগিত</option>
               </select>
             </div>
           </div>
 
 <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
-              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">বাতিল</button>
             <button type="submit" disabled={loading}
               className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
-              {loading ? 'Saving…' : 'Save Changes'}
+              {loading ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
             </button>
           </div>
         </form>
@@ -355,7 +356,7 @@ export function MembersPage() {
       await apiClient.post(`/members/${id}/approve`);
       queryClient.invalidateQueries({ queryKey: ['members'] });
     } catch (err: unknown) {
-      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'ব্যর্থ হয়েছে');
     }
   };
 
@@ -365,7 +366,7 @@ export function MembersPage() {
       await apiClient.patch(`/members/${id}`, { status: 'INACTIVE' });
       queryClient.invalidateQueries({ queryKey: ['members'] });
     } catch (err: unknown) {
-      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'ব্যর্থ হয়েছে');
     }
   };
 
@@ -376,7 +377,7 @@ export function MembersPage() {
       await apiClient.delete(`/members/${id}?hard=true`);
       queryClient.invalidateQueries({ queryKey: ['members'] });
     } catch (err: unknown) {
-      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'Failed');
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'ব্যর্থ হয়েছে');
     }
   };
 
@@ -385,9 +386,9 @@ export function MembersPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Members</h1>
+          <h1 className="text-2xl font-bold text-foreground">সদস্য</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {meta ? `${meta.total} total members` : 'Loading…'}
+            {meta ? `মোট ${toBengaliDigits(meta.total)} জন সদস্য` : 'লোড হচ্ছে…'}
           </p>
         </div>
         <button
@@ -395,15 +396,15 @@ export function MembersPage() {
           className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors shadow-sm"
         >
           <Plus className="h-4 w-4" />
-          Add Member
+          সদস্য যোগ
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 border-b">
         {[
-          { id: 'all',     label: 'All Members' },
-          { id: 'pending', label: 'Pending Approval' },
+          { id: 'all',     label: 'সব সদস্য' },
+          { id: 'pending', label: 'অনুমোদনের অপেক্ষায়' },
         ].map(t => (
           <button key={t.id} onClick={() => { setTab(t.id as 'all' | 'pending'); setPage(1); }}
             className={cn('pb-2 px-1 text-sm font-medium border-b-2 transition-colors -mb-px',
@@ -413,7 +414,7 @@ export function MembersPage() {
             {t.label}
             {t.id === 'pending' && pendingCount > 0 && (
               <span className="ml-2 rounded-full bg-red-500 text-white px-1.5 py-0.5 text-[10px] font-bold">
-                {pendingCount}
+                {toBengaliDigits(pendingCount)}
               </span>
             )}
           </button>
@@ -427,7 +428,7 @@ export function MembersPage() {
           <input
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Search by name, membership no, phone…"
+            placeholder="নাম, সদস্য নম্বর, ফোন দিয়ে খুঁজুন…"
             className="h-10 w-full rounded-xl border bg-card pl-9 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
@@ -436,10 +437,10 @@ export function MembersPage() {
           onChange={e => { setStatus(e.target.value); setPage(1); }}
           className="h-10 rounded-xl border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         >
-          <option value="">All Status</option>
-          <option value="ACTIVE">Active</option>
-          <option value="INACTIVE">Inactive</option>
-          <option value="SUSPENDED">Suspended</option>
+          <option value="">সব অবস্থা</option>
+          <option value="ACTIVE">সক্রিয়</option>
+          <option value="INACTIVE">নিষ্ক্রিয়</option>
+          <option value="SUSPENDED">স্থগিত</option>
         </select>
       </div>
 
@@ -453,14 +454,14 @@ export function MembersPage() {
       ) : members.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Users className="h-12 w-12 text-muted-foreground/30 mb-4" />
-          <p className="font-semibold text-foreground">No members found</p>
+          <p className="font-semibold text-foreground">কোনো সদস্য পাওয়া যায়নি</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {search ? 'Try a different search term' : 'Add your first member to get started'}
+            {search ? 'অন্য কিছু দিয়ে খুঁজুন' : 'শুরু করতে প্রথম সদস্য যোগ করুন'}
           </p>
           {!search && (
             <button onClick={() => setShowAdd(true)}
               className="mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:bg-primary/90">
-              Add Member
+              সদস্য যোগ
             </button>
           )}
         </div>
@@ -477,14 +478,14 @@ export function MembersPage() {
             <div className="flex items-center justify-center gap-2">
               <button disabled={page === 1} onClick={() => setPage(p => p - 1)}
                 className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted">
-                ← Prev
+                ← আগে
               </button>
               <span className="text-sm text-muted-foreground">
-                Page {meta.page} of {meta.totalPages}
+                পৃষ্ঠা {toBengaliDigits(meta.page)} / {toBengaliDigits(meta.totalPages)}
               </span>
               <button disabled={page === meta.totalPages} onClick={() => setPage(p => p + 1)}
                 className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted">
-                Next →
+                পরে →
               </button>
             </div>
           )}
@@ -506,7 +507,7 @@ export function MembersPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in">
             <div className="flex items-center justify-between border-b px-6 py-4">
-              <h2 className="text-lg font-semibold">Member Profile</h2>
+              <h2 className="text-lg font-semibold">সদস্য প্রোফাইল</h2>
               <button onClick={() => setSelected(null)} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
             </div>
             <div className="p-6 space-y-4">
@@ -519,7 +520,7 @@ export function MembersPage() {
                   <p className="text-lg font-bold">{selected.fullName}</p>
                   <p className="text-sm font-mono text-muted-foreground">{selected.membershipNo}</p>
                   <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', STATUS_CLS[selected.status])}>
-                    {selected.status}
+                    {statusLabel(selected.status)}
                   </span>
                 </div>
               </div>
@@ -527,11 +528,11 @@ export function MembersPage() {
               {/* Details */}
               <div className="space-y-3 rounded-xl bg-muted/30 p-4">
                 {[
-                  { label: 'Phone',        value: selected.phone },
-                  { label: 'Email',        value: selected.email || '—' },
-                  { label: 'Address',      value: selected.address || '—' },
-                  { label: 'Join Date',    value: formatDate(selected.joinDate) },
-                  { label: 'Monthly Rate', value: formatCurrency(selected.monthlyContributionAmount) },
+                  { label: 'ফোন',             value: selected.phone },
+                  { label: 'ইমেইল',           value: selected.email || '—' },
+                  { label: 'ঠিকানা',          value: selected.address || '—' },
+                  { label: 'যোগদানের তারিখ',  value: formatDate(selected.joinDate) },
+                  { label: 'মাসিক হার',       value: formatCurrency(selected.monthlyContributionAmount) },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{label}</span>
@@ -543,27 +544,27 @@ export function MembersPage() {
               <div className="space-y-2">
                 <button onClick={() => { setEditMember(selected); setSelected(null); }}
                   className="w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
-                  ✏️ Edit Member
+                  ✏️ সদস্য সম্পাদনা
                 </button>
                 <button onClick={() => setSelected(null)}
                   className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted transition-colors">
-                  Close
+                  বন্ধ
                 </button>
                 {selected.status === 'ACTIVE' && (
                   <button onClick={() => { setSelected(null); handleDeactivate(selected.id, selected.fullName); }}
                     className="w-full rounded-xl border border-amber-300 bg-amber-50 text-amber-700 py-2.5 text-sm font-medium hover:bg-amber-100 transition-colors">
-                    ⏸ Deactivate Member
+                    ⏸ সদস্য নিষ্ক্রিয়
                   </button>
                 )}
                 {selected.status === 'INACTIVE' && (
                   <button onClick={() => { setSelected(null); handleApprove(selected.id); }}
                     className="w-full rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-700 py-2.5 text-sm font-medium hover:bg-emerald-100 transition-colors">
-                    ✓ Activate Member
+                    ✓ সদস্য সক্রিয়
                   </button>
                 )}
                 <button onClick={() => { handleDelete(selected.id, selected.fullName); setSelected(null); }}
                   className="w-full rounded-xl border border-red-300 bg-red-50 text-red-700 py-2.5 text-sm font-medium hover:bg-red-100 transition-colors">
-                  🗑 Delete Member
+                  🗑 সদস্য মুছুন
                 </button>
               </div>
             </div>
