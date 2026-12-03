@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { Bell, ChevronDown, ChevronUp, Clock, Megaphone } from 'lucide-react';
-import { cn, formatDate } from '@/lib/utils';
+import { cn, formatDate, toBengaliDigits } from '@/lib/utils';
 import type { MemberNotice, NoticePriority } from '@/types/dashboard.types';
 
 // ── Priority config ────────────────────────────────────────────────────────────
@@ -21,21 +21,21 @@ const PRIORITY_STYLES: Record<NoticePriority, {
     badge:  'bg-red-100 text-red-700 border-red-200',
     icon:   'text-red-500',
     dot:    'bg-red-500',
-    label:  'URGENT',
+    label:  'জরুরি',
   },
   IMPORTANT: {
     border: 'border-l-amber-400',
     badge:  'bg-amber-100 text-amber-700 border-amber-200',
     icon:   'text-amber-500',
     dot:    'bg-amber-400',
-    label:  'IMPORTANT',
+    label:  'গুরুত্বপূর্ণ',
   },
   NORMAL: {
     border: 'border-l-slate-300',
     badge:  'bg-slate-100 text-slate-600 border-slate-200',
     icon:   'text-slate-400',
     dot:    'bg-slate-400',
-    label:  'NOTICE',
+    label:  'নোটিশ',
   },
 };
 
@@ -111,9 +111,9 @@ function NoticeCard({ notice }: { notice: MemberNotice }) {
             className="mt-2 ml-4 flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             {expanded ? (
-              <><ChevronUp className="h-3 w-3" /> Read less</>
+              <><ChevronUp className="h-3 w-3" /> কম দেখুন</>
             ) : (
-              <><ChevronDown className="h-3 w-3" /> Read more</>
+              <><ChevronDown className="h-3 w-3" /> আরও দেখুন</>
             )}
           </button>
         )}
@@ -128,7 +128,7 @@ function NoticeCard({ notice }: { notice: MemberNotice }) {
           )}
           {expiringSoon && notice.expiresAt && (
             <span className="text-amber-600 font-medium">
-              Expires {formatDate(notice.expiresAt)}
+              মেয়াদ শেষ {formatDate(notice.expiresAt)}
             </span>
           )}
         </div>
@@ -153,17 +153,17 @@ export function NoticeBoard({ notices, loading }: Props) {
       <div className="flex items-center justify-between border-b px-5 py-4">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-muted-foreground" />
-          <p className="text-sm font-semibold text-foreground">Notice Board</p>
+          <p className="text-sm font-semibold text-foreground">নোটিশ বোর্ড</p>
         </div>
         <div className="flex items-center gap-2">
           {urgentCount > 0 && (
             <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
-              {urgentCount} urgent
+              {toBengaliDigits(urgentCount)}টি জরুরি
             </span>
           )}
           {!loading && notices.length > 0 && (
             <span className="text-xs text-muted-foreground">
-              {notices.length} active
+              {toBengaliDigits(notices.length)}টি সক্রিয়
             </span>
           )}
         </div>
@@ -175,9 +175,9 @@ export function NoticeBoard({ notices, loading }: Props) {
         ) : notices.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-center">
             <Megaphone className="h-8 w-8 text-muted-foreground/30 mb-3" />
-            <p className="text-sm font-medium text-foreground">No notices</p>
+            <p className="text-sm font-medium text-foreground">কোনো নোটিশ নেই</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Foundation announcements will appear here.
+              ফাউন্ডেশনের ঘোষণা এখানে দেখা যাবে।
             </p>
           </div>
         ) : (

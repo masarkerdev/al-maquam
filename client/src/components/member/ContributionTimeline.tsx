@@ -5,11 +5,10 @@
  * Receives the full history + dues array; merges them into a 12-month grid
  * covering January → December of the current calendar year (auto-rolls each year).
  */
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
+import { MONTH_NAMES_SHORT } from '@/lib/constants';
 import { CheckCircle2, Clock, AlertTriangle, Minus } from 'lucide-react';
 import type { MemberContribution } from '@/types/dashboard.types';
-
-const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 type SlotStatus = 'PAID' | 'PARTIAL' | 'PENDING' | 'WAIVED' | 'none';
 
@@ -44,6 +43,15 @@ const STATUS_TEXT: Record<SlotStatus, string> = {
   PENDING: 'text-red-500',
   WAIVED:  'text-purple-500',
   none:    'text-muted-foreground',
+};
+
+// Bengali label for tooltip
+const SLOT_LABEL: Record<SlotStatus, string> = {
+  PAID:    'পরিশোধিত',
+  PARTIAL: 'আংশিক',
+  PENDING: 'বাকি',
+  WAIVED:  'মওকুফ',
+  none:    'রেকর্ড নেই',
 };
 
 interface Props {
@@ -83,7 +91,7 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
     return {
       year,
       month,
-      label:      MONTH_SHORT[i],
+      label:      MONTH_NAMES_SHORT[i],
       status:     (c?.status ?? 'none') as SlotStatus,
       amountDue:  c?.amountDue  ?? 0,
       amountPaid: c?.amountPaid ?? 0,
@@ -96,9 +104,9 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
   return (
     <div className="rounded-xl border bg-card shadow-sm">
       <div className="border-b px-5 py-4">
-        <p className="text-sm font-semibold text-foreground">Contribution Timeline</p>
+        <p className="text-sm font-semibold text-foreground">চাঁদার টাইমলাইন</p>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Jan–Dec {year} — colour shows payment status
+          জানু–ডিসে {toBengaliDigits(year)} — রঙে পেমেন্টের অবস্থা
         </p>
       </div>
 
@@ -123,8 +131,8 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
                     className="group flex flex-col items-center gap-1.5"
                     style={{ animationDelay: `${i * 40}ms` }}
                     title={slot.amountDue > 0
-                      ? `${slot.label} ${slot.year}: ${slot.status} — ${formatCurrency(slot.amountPaid)} / ${formatCurrency(slot.amountDue)}`
-                      : `${slot.label} ${slot.year}: No record`
+                      ? `${slot.label} ${toBengaliDigits(slot.year)}: ${SLOT_LABEL[slot.status]} — ${formatCurrency(slot.amountPaid)} / ${formatCurrency(slot.amountDue)}`
+                      : `${slot.label} ${toBengaliDigits(slot.year)}: রেকর্ড নেই`
                     }
                   >
                     {/* Bar container */}
@@ -159,12 +167,12 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
                       )}
                     </div>
 
-                    {/* Month label (with 2-digit year, e.g. "Jan 26") */}
+                    {/* Month label (with 2-digit year, e.g. "জানু ২৬") */}
                     <span className={cn(
                       'text-[9px] font-semibold',
                       isNow ? 'text-primary' : 'text-muted-foreground',
                     )}>
-                      {slot.label} {String(slot.year).slice(-2)}
+                      {slot.label} {toBengaliDigits(String(slot.year).slice(-2))}
                     </span>
                   </div>
                 );
@@ -174,10 +182,10 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
             {/* Legend */}
             <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground justify-center">
               {([
-                ['PAID',    'Paid',    'bg-emerald-500'],
-                ['PARTIAL', 'Partial', 'bg-amber-400'],
-                ['PENDING', 'Pending', 'bg-red-500'],
-                ['none',    'No record', 'bg-muted'],
+                ['PAID',    'পরিশোধিত',  'bg-emerald-500'],
+                ['PARTIAL', 'আংশিক',     'bg-amber-400'],
+                ['PENDING', 'বাকি',      'bg-red-500'],
+                ['none',    'রেকর্ড নেই', 'bg-muted'],
               ] as const).map(([, label, cls]) => (
                 <span key={label} className="flex items-center gap-1.5">
                   <span className={cn('h-2.5 w-2.5 rounded-sm', cls)} />
@@ -186,7 +194,7 @@ export function ContributionTimeline({ history, dues, loading }: Props) {
               ))}
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-sm border-2 border-primary bg-transparent" />
-                Current
+                বর্তমান
               </span>
             </div>
           </>

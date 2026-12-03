@@ -9,7 +9,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiClient } from '@/api/client';
 import { useAuthStore } from '@/store/auth.store';
-import { cn, getInitials, formatDate, formatCurrency } from '@/lib/utils';
+import { cn, getInitials, formatDate, formatCurrency, toBengaliDigits } from '@/lib/utils';
+import { statusLabel } from '@/lib/constants';
 import type { MemberDashboardData, MemberDueData } from '@/types/dashboard.types';
 import type { AuthUser } from '@/types/auth.types';
 
@@ -66,7 +67,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to update profile');
+      setError(msg ?? 'প্রোফাইল আপডেট ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 
@@ -90,7 +91,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Photo upload failed. Please try again.');
+      setError(msg ?? 'ছবি আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');
     } finally { setPhotoLoading(false); }
   };
 
@@ -102,7 +103,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
 
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
-          <h2 className="text-lg font-semibold">Edit Profile</h2>
+          <h2 className="text-lg font-semibold">প্রোফাইল সম্পাদনা</h2>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-muted text-muted-foreground">
             <X className="h-5 w-5" />
           </button>
@@ -129,7 +130,7 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
             </div>
             <button type="button" onClick={() => fileRef.current?.click()}
               className="text-sm text-primary font-medium hover:underline">
-              {photoLoading ? 'Uploading…' : 'Change Photo'}
+              {photoLoading ? 'আপলোড হচ্ছে…' : 'ছবি পরিবর্তন'}
             </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden"
               onChange={handlePhotoUpload} />
@@ -142,42 +143,42 @@ function EditProfileModal({ profile, onClose, onSuccess }: {
           {/* Read-only info */}
           <div className="rounded-xl bg-muted/30 p-4 space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Full Name</span>
+              <span className="text-muted-foreground">পূর্ণ নাম</span>
               <span className="font-medium">{profile.fullName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Membership No</span>
+              <span className="text-muted-foreground">সদস্য নম্বর</span>
               <span className="font-mono font-medium">{profile.membershipNo}</span>
             </div>
           </div>
 
           {/* Editable fields */}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Phone</label>
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">ফোন</label>
             <input className={inputCls} placeholder="01XXXXXXXXX"
               value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Email</label>
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">ইমেইল</label>
             <input type="email" className={inputCls} placeholder="your@email.com"
               value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Address</label>
-            <input className={inputCls} placeholder="Village, Upazila, District"
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">ঠিকানা</label>
+            <input className={inputCls} placeholder="গ্রাম, উপজেলা, জেলা"
               value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
           </div>
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
               className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
-              Cancel
+              বাতিল
             </button>
             <button type="submit" disabled={loading}
               className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
-              {loading ? 'Saving…' : <><Save className="h-4 w-4" />Save Changes</>}
+              {loading ? 'সংরক্ষণ হচ্ছে…' : <><Save className="h-4 w-4" />সংরক্ষণ করুন</>}
             </button>
           </div>
         </form>
@@ -230,22 +231,22 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
   const infoItems = [
     {
       icon: Calendar,
-      label: 'Member since',
+      label: 'সদস্য যেদিন থেকে',
       value: due?.member.joinDate ? formatDate(due.member.joinDate, { year: 'numeric', month: 'long' }) : '—',
     },
     {
       icon: CreditCard,
-      label: 'Monthly rate',
+      label: 'মাসিক হার',
       value: formatCurrency(profile.monthlyContributionAmount),
     },
     {
       icon: Clock,
-      label: 'Months active',
-      value: `${due?.summary?.monthsElapsed ?? 0} months`,
+      label: 'সক্রিয় মাস',
+      value: `${toBengaliDigits(due?.summary?.monthsElapsed ?? 0)} মাস`,
     },
     {
       icon: BadgeCheck,
-      label: 'Member ID',
+      label: 'সদস্য আইডি',
       value: profile.membershipNo,
     },
   ];
@@ -277,7 +278,7 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
             <div className="mb-1 flex items-center gap-2">
               <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold', statusStyle)}>
                 <span className={cn('h-1.5 w-1.5 rounded-full', dotStyle)} />
-                {profile.status}
+                {statusLabel(profile.status)}
               </span>
             </div>
 
@@ -286,7 +287,7 @@ export function MemberProfileCard({ user, profile, due, loading }: Props) {
               onClick={() => setShowEdit(true)}
               className="ml-auto mb-1 flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
-              <Pencil className="h-3.5 w-3.5" />Edit Profile
+              <Pencil className="h-3.5 w-3.5" />প্রোফাইল সম্পাদনা
             </button>
           </div>
 

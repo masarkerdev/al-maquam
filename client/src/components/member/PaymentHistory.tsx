@@ -4,18 +4,15 @@
  */
 import { CheckCircle2, History, Banknote, Smartphone, Building2, CircleDot, Download } from 'lucide-react';
 import { generateReceipt } from '@/utils/pdfExport';
-import { cn, formatCurrency, formatDate } from '@/lib/utils';
+import { cn, formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
+import { MONTH_NAMES_SHORT } from '@/lib/constants';
 import type { MemberContribution, PaymentMethod } from '@/types/dashboard.types';
 
-// ── Month label helpers ────────────────────────────────────────────────────────
-
-const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
 const METHOD_META: Record<PaymentMethod, { label: string; icon: React.ElementType; cls: string }> = {
-  CASH:   { label: 'Cash',   icon: Banknote,    cls: 'bg-emerald-100 text-emerald-700' },
-  BANK:   { label: 'Bank',   icon: Building2,   cls: 'bg-blue-100 text-blue-700'       },
-  MOBILE: { label: 'Mobile', icon: Smartphone,  cls: 'bg-purple-100 text-purple-700'   },
-  OTHER:  { label: 'Other',  icon: CircleDot,   cls: 'bg-slate-100 text-slate-600'     },
+  CASH:   { label: 'নগদ',    icon: Banknote,    cls: 'bg-emerald-100 text-emerald-700' },
+  BANK:   { label: 'ব্যাংক',  icon: Building2,   cls: 'bg-blue-100 text-blue-700'       },
+  MOBILE: { label: 'মোবাইল', icon: Smartphone,  cls: 'bg-purple-100 text-purple-700'   },
+  OTHER:  { label: 'অন্যান্য', icon: CircleDot,   cls: 'bg-slate-100 text-slate-600'     },
 };
 
 // ── Skeleton ───────────────────────────────────────────────────────────────────
@@ -43,7 +40,7 @@ function Skeleton() {
 function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
   const method   = c.paymentMethod ? METHOD_META[c.paymentMethod] : METHOD_META.CASH;
   const MethodIcon = method.icon;
-  const period   = `${MONTH_SHORT[c.periodMonth - 1]} ${c.periodYear}`;
+  const period   = `${MONTH_NAMES_SHORT[c.periodMonth - 1]} ${toBengaliDigits(c.periodYear)}`;
 
   return (
     <div
@@ -98,14 +95,14 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
             date:          formatDate(c.paidAt ?? ''),
             memberName:    '',
             membershipNo:  '',
-            period:        `${MONTH_SHORT[c.periodMonth-1]} ${c.periodYear}`,
+            period:        `${MONTH_NAMES_SHORT[c.periodMonth-1]} ${toBengaliDigits(c.periodYear)}`,
             amount:        Number(c.amountPaid),
             paymentMethod: c.paymentMethod ?? 'CASH',
             referenceNo:   c.referenceNo,
           })}
           className="flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 font-medium"
         >
-          <Download className="h-2.5 w-2.5" />Receipt
+          <Download className="h-2.5 w-2.5" />রসিদ
         </button>
       </div>
     </div>
@@ -130,15 +127,15 @@ export function PaymentHistory({ history, loading }: Props) {
       <div className="flex items-center justify-between border-b px-5 py-4">
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-muted-foreground" />
-          <p className="text-sm font-semibold text-foreground">Payment History</p>
+          <p className="text-sm font-semibold text-foreground">পেমেন্ট ইতিহাস</p>
         </div>
         {!loading && history.length > 0 && (
           <div className="flex items-center gap-3">
             <span className="text-xs text-muted-foreground">
-              Last {history.length} payments
+              সর্বশেষ {toBengaliDigits(history.length)}টি পেমেন্ট
             </span>
             <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-              {formatCurrency(totalPaid)} total
+              মোট {formatCurrency(totalPaid)}
             </span>
           </div>
         )}
@@ -150,9 +147,9 @@ export function PaymentHistory({ history, loading }: Props) {
         ) : history.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-center">
             <History className="h-8 w-8 text-muted-foreground/30 mb-3" />
-            <p className="text-sm font-medium text-foreground">No payments yet</p>
+            <p className="text-sm font-medium text-foreground">এখনো কোনো পেমেন্ট নেই</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Your paid contribution history will appear here.
+              আপনার পরিশোধিত চাঁদার ইতিহাস এখানে দেখা যাবে।
             </p>
           </div>
         ) : (
@@ -166,7 +163,7 @@ export function PaymentHistory({ history, loading }: Props) {
             {/* Footer total */}
             <div className="mt-4 flex items-center justify-between rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3">
               <p className="text-sm font-semibold text-emerald-800">
-                Total paid ({history.length} months)
+                মোট পরিশোধিত ({toBengaliDigits(history.length)}টি মাস)
               </p>
               <p className="text-base font-bold text-emerald-700">
                 {formatCurrency(totalPaid)}

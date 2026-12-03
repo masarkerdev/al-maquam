@@ -6,10 +6,8 @@ import { useState } from 'react';
 import { Banknote, Smartphone, Building2, CheckCircle2, Copy } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { formatCurrency } from '@/lib/utils';
+import { MONTH_NAMES } from '@/lib/constants';
 import type { MemberContribution } from '@/types/dashboard.types';
-
-const MONTH_NAMES = ['January','February','March','April','May','June',
-  'July','August','September','October','November','December'];
 
 // ── Payment info ──────────────────────────────────────────────────────────────
 const PAYMENT_INFO = {
@@ -47,7 +45,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button onClick={copy}
       className="ml-2 rounded-md p-1 hover:bg-black/5 transition-colors"
-      title="Copy">
+      title="কপি">
       {copied
         ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
         : <Copy className="h-3.5 w-3.5 opacity-50" />}
@@ -72,7 +70,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
 
   const handleSubmit = async () => {
     if (!form.transactionId.trim()) {
-      setError('Transaction ID / Reference number is required');
+      setError('ট্রানজেকশন আইডি / রেফারেন্স নম্বর দিতে হবে');
       return;
     }
     setError('');
@@ -89,7 +87,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to submit payment');
+      setError(msg ?? 'পেমেন্ট জমা ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 
@@ -102,8 +100,8 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
           <div>
-            <h2 className="text-lg font-semibold">Submit Payment</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">{period} · {formatCurrency(remaining)} due</p>
+            <h2 className="text-lg font-semibold">পেমেন্ট জমা দিন</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">{period} · {formatCurrency(remaining)} বকেয়া</p>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
@@ -114,7 +112,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
             <>
               {/* Step 1: Choose method + show payment info */}
               <p className="text-sm font-medium text-foreground">
-                Choose payment method:
+                পেমেন্ট মাধ্যম বাছুন:
               </p>
 
               {/* Method selector */}
@@ -127,8 +125,8 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
                         : 'border-border hover:border-primary/40'
                     }`}>
                     {m === 'BKASH'
-                      ? <><Smartphone className="h-6 w-6 mx-auto mb-2 text-pink-500" /><p className="text-sm font-semibold">bKash</p></>
-                      : <><Building2 className="h-6 w-6 mx-auto mb-2 text-blue-500" /><p className="text-sm font-semibold">Bank Transfer</p></>
+                      ? <><Smartphone className="h-6 w-6 mx-auto mb-2 text-pink-500" /><p className="text-sm font-semibold">বিকাশ</p></>
+                      : <><Building2 className="h-6 w-6 mx-auto mb-2 text-blue-500" /><p className="text-sm font-semibold">ব্যাংক ট্রান্সফার</p></>
                     }
                   </button>
                 ))}
@@ -139,18 +137,18 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
                 <div className={`rounded-xl border p-4 space-y-3 ${PAYMENT_INFO.bkash.color}`}>
                   <div className="flex items-center gap-2">
                     <Smartphone className={`h-5 w-5 ${PAYMENT_INFO.bkash.iconColor}`} />
-                    <p className="font-semibold text-sm">bKash — Send Money</p>
+                    <p className="font-semibold text-sm">বিকাশ — Send Money</p>
                   </div>
                   <div className="space-y-1.5 text-sm">
                     <div className="flex items-center justify-between bg-white/60 rounded-lg px-3 py-2">
-                      <span className="text-muted-foreground">Number</span>
+                      <span className="text-muted-foreground">নম্বর</span>
                       <div className="flex items-center font-mono font-bold text-base">
                         {PAYMENT_INFO.bkash.number}
                         <CopyButton text={PAYMENT_INFO.bkash.number} />
                       </div>
                     </div>
                     <div className="flex items-center justify-between bg-white/60 rounded-lg px-3 py-2">
-                      <span className="text-muted-foreground">Amount</span>
+                      <span className="text-muted-foreground">পরিমাণ</span>
                       <span className="font-bold">{formatCurrency(remaining)}</span>
                     </div>
                   </div>
@@ -162,15 +160,15 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
                 <div className={`rounded-xl border p-4 space-y-2.5 ${PAYMENT_INFO.bank.color}`}>
                   <div className="flex items-center gap-2">
                     <Building2 className={`h-5 w-5 ${PAYMENT_INFO.bank.iconColor}`} />
-                    <p className="font-semibold text-sm">Bank Transfer</p>
+                    <p className="font-semibold text-sm">ব্যাংক ট্রান্সফার</p>
                   </div>
                   <div className="space-y-1.5 text-sm">
                     {[
-                      { label: 'Bank',      value: PAYMENT_INFO.bank.name },
-                      { label: 'Account No', value: PAYMENT_INFO.bank.account, mono: true, copy: true },
-                      { label: 'Account Name', value: PAYMENT_INFO.bank.holders },
-                      { label: 'Branch',    value: PAYMENT_INFO.bank.branch },
-                      { label: 'Amount',    value: formatCurrency(remaining), bold: true },
+                      { label: 'ব্যাংক',          value: PAYMENT_INFO.bank.name },
+                      { label: 'অ্যাকাউন্ট নম্বর', value: PAYMENT_INFO.bank.account, mono: true, copy: true },
+                      { label: 'অ্যাকাউন্টের নাম', value: PAYMENT_INFO.bank.holders },
+                      { label: 'শাখা',            value: PAYMENT_INFO.bank.branch },
+                      { label: 'পরিমাণ',          value: formatCurrency(remaining), bold: true },
                     ].map(row => (
                       <div key={row.label} className="flex items-start justify-between bg-white/60 rounded-lg px-3 py-2 gap-2">
                         <span className="text-muted-foreground shrink-0">{row.label}</span>
@@ -188,16 +186,16 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
 
               <button onClick={() => setStep(2)}
                 className="w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
-                টাকা পাঠিয়েছি → Reference দিব
+                টাকা পাঠিয়েছি → রেফারেন্স দিব
               </button>
             </>
           ) : (
             <>
               {/* Step 2: Enter reference */}
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <button onClick={() => setStep(1)} className="hover:text-foreground">← Back</button>
+                <button onClick={() => setStep(1)} className="hover:text-foreground">← পেছনে</button>
                 <span>/</span>
-                <span className="font-medium text-foreground">Enter Reference</span>
+                <span className="font-medium text-foreground">রেফারেন্স দিন</span>
               </div>
 
               {error && (
@@ -208,7 +206,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Amount (BDT) *
+                  পরিমাণ (৳) *
                 </label>
                 <input type="number" className={inputCls} min="1" max={remaining}
                   value={form.amount}
@@ -217,7 +215,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Transaction ID / Reference No *
+                  ট্রানজেকশন আইডি / রেফারেন্স নম্বর *
                 </label>
                 <input className={inputCls}
                   placeholder={method === 'BKASH' ? 'bKash Transaction ID (e.g. AB12345678)' : 'Bank reference / slip number'}
@@ -232,7 +230,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Payment Date *
+                  পেমেন্টের তারিখ *
                 </label>
                 <input type="date" className={inputCls}
                   value={form.date}
@@ -241,9 +239,9 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Note (optional)
+                  নোট (ঐচ্ছিক)
                 </label>
-                <input className={inputCls} placeholder="Any additional info"
+                <input className={inputCls} placeholder="অতিরিক্ত তথ্য"
                   value={form.note}
                   onChange={e => setForm(f => ({ ...f, note: e.target.value }))} />
               </div>
@@ -251,15 +249,15 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
               {/* Summary */}
               <div className="rounded-xl bg-muted/40 p-4 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Period</span>
+                  <span className="text-muted-foreground">মাস</span>
                   <span className="font-medium">{period}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Method</span>
-                  <span className="font-medium">{method === 'BKASH' ? 'bKash' : 'Bank Transfer'}</span>
+                  <span className="text-muted-foreground">মাধ্যম</span>
+                  <span className="font-medium">{method === 'BKASH' ? 'বিকাশ' : 'ব্যাংক ট্রান্সফার'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Amount</span>
+                  <span className="text-muted-foreground">পরিমাণ</span>
                   <span className="font-bold text-primary">{formatCurrency(form.amount)}</span>
                 </div>
               </div>
@@ -271,11 +269,11 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
               <div className="flex gap-3">
                 <button onClick={() => setStep(1)}
                   className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted transition-colors">
-                  Back
+                  পেছনে
                 </button>
                 <button onClick={handleSubmit} disabled={loading}
                   className="flex-1 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors">
-                  {loading ? 'Submitting…' : 'Submit Payment'}
+                  {loading ? 'জমা হচ্ছে…' : 'পেমেন্ট জমা দিন'}
                 </button>
               </div>
             </>

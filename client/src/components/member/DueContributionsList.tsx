@@ -4,19 +4,15 @@
  */
 import { useState } from 'react';
 import { AlertCircle, Clock, AlertTriangle, CreditCard } from 'lucide-react';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
+import { MONTH_NAMES } from '@/lib/constants';
 import type { MemberContribution } from '@/types/dashboard.types';
 import { PaymentSubmitModal } from './PaymentSubmitModal';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-const MONTH_NAMES = [
-  'January','February','March','April','May','June',
-  'July','August','September','October','November','December',
-];
-
 function periodLabel(year: number, month: number) {
-  return `${MONTH_NAMES[month - 1]} ${year}`;
+  return `${MONTH_NAMES[month - 1]} ${toBengaliDigits(year)}`;
 }
 
 const STATUS_CONFIG = {
@@ -25,14 +21,14 @@ const STATUS_CONFIG = {
     row:   'bg-slate-50/50',
     icon:  Clock,
     iconCls: 'text-slate-400',
-    label: 'Pending',
+    label: 'বাকি',
   },
   PARTIAL: {
     badge: 'bg-amber-100 text-amber-700 border-amber-200',
     row:   'bg-amber-50/30',
     icon:  AlertTriangle,
     iconCls: 'text-amber-500',
-    label: 'Partial',
+    label: 'আংশিক',
   },
 } as const;
 
@@ -74,7 +70,7 @@ function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => voi
               />
             </div>
             <span className="text-[11px] text-muted-foreground shrink-0">
-              {paidPct.toFixed(0)}%
+              {toBengaliDigits(paidPct.toFixed(0))}%
             </span>
           </div>
         )}
@@ -83,13 +79,13 @@ function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => voi
         <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
           {c.amountPaid > 0 && (
             <span>
-              Paid: <span className="font-medium text-emerald-600">
+              পরিশোধিত: <span className="font-medium text-emerald-600">
                 {formatCurrency(c.amountPaid)}
               </span>
             </span>
           )}
           <span>
-            Due: <span className="font-medium text-foreground">
+            বকেয়া: <span className="font-medium text-foreground">
               {formatCurrency(c.amountDue)}
             </span>
           </span>
@@ -102,13 +98,13 @@ function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => voi
           <p className="text-base font-bold text-amber-700">
             {formatCurrency(outstanding)}
           </p>
-          <p className="text-[10px] text-muted-foreground">outstanding</p>
+          <p className="text-[10px] text-muted-foreground">বকেয়া</p>
         </div>
         <button
           onClick={onPay}
           className="flex items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold hover:bg-primary/90 transition-colors"
         >
-          <CreditCard className="h-3 w-3" />Pay Now
+          <CreditCard className="h-3 w-3" />এখন দিন
         </button>
       </div>
     </div>
@@ -147,11 +143,11 @@ export function DueContributionsList({ dues, loading, onSuccess }: Props & { onS
       <div className="flex items-center justify-between border-b px-5 py-4">
         <div className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-amber-500" />
-          <p className="text-sm font-semibold text-foreground">Due Contributions</p>
+          <p className="text-sm font-semibold text-foreground">বকেয়া চাঁদা</p>
         </div>
         {!loading && dues.length > 0 && (
           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
-            {dues.length} pending
+            {toBengaliDigits(dues.length)}টি বাকি
           </span>
         )}
       </div>
@@ -167,9 +163,9 @@ export function DueContributionsList({ dues, loading, onSuccess }: Props & { onS
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <p className="text-sm font-semibold text-foreground">All dues cleared!</p>
+            <p className="text-sm font-semibold text-foreground">সব বকেয়া পরিশোধ!</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              You have no outstanding contributions.
+              আপনার কোনো বকেয়া চাঁদা নেই।
             </p>
           </div>
         ) : (
@@ -178,7 +174,7 @@ export function DueContributionsList({ dues, loading, onSuccess }: Props & { onS
 
             {/* Total outstanding */}
             <div className="mt-2 flex items-center justify-between rounded-xl bg-amber-50 border border-amber-200 px-4 py-3">
-              <p className="text-sm font-semibold text-amber-800">Total outstanding</p>
+              <p className="text-sm font-semibold text-amber-800">মোট বকেয়া</p>
               <p className="text-base font-bold text-amber-700">
                 {formatCurrency(totalOutstanding)}
               </p>

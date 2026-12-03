@@ -3,7 +3,7 @@
  * Derived from useMemberDue data (expectedTotal, totalPaid, outstanding).
  */
 import { TrendingUp, CheckCircle2, AlertTriangle, Target } from 'lucide-react';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
 import type { MemberDueData, MemberDashboardData } from '@/types/dashboard.types';
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
@@ -83,10 +83,10 @@ function RateCard({ rate, loading }: { rate: number; loading?: boolean }) {
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Collection Rate
+            আদায়ের হার
           </p>
           <p className={cn('mt-2 text-2xl font-bold', colour.text)}>
-            {rate.toFixed(1)}%
+            {toBengaliDigits(rate.toFixed(1))}%
           </p>
           <div className="mt-3 h-1.5 w-full rounded-full bg-muted overflow-hidden">
             <div
@@ -95,7 +95,7 @@ function RateCard({ rate, loading }: { rate: number; loading?: boolean }) {
             />
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {rate >= 80 ? 'Excellent standing' : rate >= 50 ? 'Partially paid' : 'Action needed'}
+            {rate >= 80 ? 'চমৎকার অবস্থা' : rate >= 50 ? 'আংশিক পরিশোধ' : 'ব্যবস্থা নিন'}
           </p>
         </div>
         <div className={cn(
@@ -138,28 +138,28 @@ export function ContributionStatsRow({ due, dashboard, dueLoading, dashLoading }
 
   const cards: StatProps[] = [
     {
-      label:      'Total Expected',
+      label:      'মোট প্রত্যাশিত',
       value:      formatCurrency(expectedTotal),
-      sub:        due ? `${due.monthsElapsed} months × ৳${(due.ratePerMonth ?? 5000).toLocaleString()}` : '—',
+      sub:        due ? `${toBengaliDigits(due.monthsElapsed)} মাস × ৳${toBengaliDigits((due.ratePerMonth ?? 5000).toLocaleString())}` : '—',
       icon:       TrendingUp,
       iconCls:    'bg-blue-100 text-blue-700',
       accent:     'border-t-2 border-t-blue-500',
     },
     {
-      label:      'Total Paid',
+      label:      'মোট পরিশোধিত',
       value:      formatCurrency(totalPaid),
-      sub:        `${dashboard?.paymentHistory.length ?? 0} payments recorded`,
+      sub:        `${toBengaliDigits(dashboard?.paymentHistory.length ?? 0)}টি পেমেন্ট`,
       icon:       CheckCircle2,
       iconCls:    'bg-emerald-100 text-emerald-700',
       accent:     'border-t-2 border-t-emerald-500',
       valueColor: 'text-emerald-700',
     },
     {
-      label:      'Outstanding Due',
+      label:      'বকেয়া',
       value:      formatCurrency(outstanding),
       sub:        outstanding === 0
-        ? 'All dues settled 🎉'
-        : `${dashboard?.dues.length ?? 0} period${(dashboard?.dues.length ?? 0) !== 1 ? 's' : ''} unpaid`,
+        ? 'সব বকেয়া পরিশোধিত 🎉'
+        : `${toBengaliDigits(dashboard?.dues.length ?? 0)}টি মাস বাকি`,
       icon:       AlertTriangle,
       iconCls:    outstanding > 0 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700',
       accent:     outstanding > 0 ? 'border-t-2 border-t-amber-500' : 'border-t-2 border-t-emerald-400',
