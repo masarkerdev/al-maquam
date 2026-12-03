@@ -16,24 +16,24 @@ const ACTION_META: Record<string, {
   icon:  React.ElementType;
   cls:   string;
 }> = {
-  CREATE:  { label: 'Created',  icon: Plus,          cls: 'bg-emerald-100 text-emerald-700' },
-  UPDATE:  { label: 'Updated',  icon: Pencil,        cls: 'bg-blue-100 text-blue-700'       },
-  DELETE:  { label: 'Deleted',  icon: Trash2,        cls: 'bg-red-100 text-red-600'         },
-  LOGIN:   { label: 'Login',    icon: LogIn,         cls: 'bg-slate-100 text-slate-600'     },
-  LOGOUT:  { label: 'Logout',   icon: LogOut,        cls: 'bg-slate-100 text-slate-500'     },
-  APPROVE: { label: 'Approved', icon: CheckCircle2,  cls: 'bg-green-100 text-green-700'     },
-  REJECT:  { label: 'Rejected', icon: XCircle,       cls: 'bg-red-100 text-red-600'         },
+  CREATE:  { label: 'তৈরি',        icon: Plus,          cls: 'bg-emerald-100 text-emerald-700' },
+  UPDATE:  { label: 'হালনাগাদ',    icon: Pencil,        cls: 'bg-blue-100 text-blue-700'       },
+  DELETE:  { label: 'মুছে ফেলা',   icon: Trash2,        cls: 'bg-red-100 text-red-600'         },
+  LOGIN:   { label: 'লগইন',        icon: LogIn,         cls: 'bg-slate-100 text-slate-600'     },
+  LOGOUT:  { label: 'লগআউট',       icon: LogOut,        cls: 'bg-slate-100 text-slate-500'     },
+  APPROVE: { label: 'অনুমোদিত',    icon: CheckCircle2,  cls: 'bg-green-100 text-green-700'     },
+  REJECT:  { label: 'প্রত্যাখ্যাত', icon: XCircle,       cls: 'bg-red-100 text-red-600'         },
 };
 
 const ENTITY_LABELS: Record<string, string> = {
-  Contribution: 'Contribution',
-  Expense:      'Expense',
-  User:         'User',
-  Member:       'Member',
-  Donation:     'Donation',
-  Notice:       'Notice',
-  Meeting:      'Meeting',
-  Seed:         'System',
+  Contribution: 'চাঁদা',
+  Expense:      'খরচ',
+  User:         'ইউজার',
+  Member:       'সদস্য',
+  Donation:     'অনুদান',
+  Notice:       'নোটিশ',
+  Meeting:      'সভা',
+  Seed:         'সিস্টেম',
 };
 
 // ── Single activity row ────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ function ActivityRow({ entry }: { entry: ActivityLogEntry }) {
   const meta    = ACTION_META[entry.action] ?? { label: entry.action, icon: Activity, cls: 'bg-gray-100 text-gray-600' };
   const Icon    = meta.icon;
   const entity  = ENTITY_LABELS[entry.entity] ?? entry.entity;
-  const actor   = entry.user?.email?.split('@')[0] ?? 'System';
+  const actor   = entry.user?.email?.split('@')[0] ?? 'সিস্টেম';
 
   return (
     <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0 border-b last:border-0">
@@ -54,9 +54,9 @@ function ActivityRow({ entry }: { entry: ActivityLogEntry }) {
         <p className="text-sm text-foreground leading-tight">
           <span className="font-medium">{actor}</span>
           {' '}
-          <span className="text-muted-foreground">{meta.label.toLowerCase()}</span>
-          {' '}
           <span className="font-medium">{entity}</span>
+          {' '}
+          <span className="text-muted-foreground">{meta.label}</span>
           {entry.entityId && (
             <span className="text-muted-foreground text-xs">
               {' '}· <code className="font-mono text-[10px]">{entry.entityId.slice(0, 8)}…</code>
@@ -105,8 +105,8 @@ export function RecentActivity({ entries, loading }: RecentActivityProps) {
   return (
     <div className="rounded-xl border bg-card shadow-sm">
       <div className="border-b px-5 py-4">
-        <p className="text-sm font-semibold text-foreground">Recent Activity</p>
-        <p className="text-xs text-muted-foreground mt-0.5">Last 10 system events</p>
+        <p className="text-sm font-semibold text-foreground">সাম্প্রতিক কার্যকলাপ</p>
+        <p className="text-xs text-muted-foreground mt-0.5">সর্বশেষ ১০টি কার্যক্রম</p>
       </div>
 
       <div className="px-5 py-4">
@@ -115,7 +115,7 @@ export function RecentActivity({ entries, loading }: RecentActivityProps) {
         ) : entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <Activity className="h-8 w-8 text-muted-foreground/40 mb-2" />
-            <p className="text-sm text-muted-foreground">No activity yet</p>
+            <p className="text-sm text-muted-foreground">এখনো কোনো কার্যকলাপ নেই</p>
           </div>
         ) : (
           <div>

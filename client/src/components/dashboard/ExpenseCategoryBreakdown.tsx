@@ -2,7 +2,7 @@
  * Horizontal stacked bar showing top expense categories as % of total.
  * Uses data already returned by the yearly-report endpoint (no extra API call).
  */
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, toBengaliDigits } from '@/lib/utils';
 
 export interface CategoryRow {
   category:   string;
@@ -42,9 +42,9 @@ export function ExpenseCategoryBreakdown({ categories, loading, year }: Props) {
   return (
     <div className="rounded-xl border bg-card shadow-sm">
       <div className="border-b px-5 py-4">
-        <p className="text-sm font-semibold text-foreground">Expense by Category</p>
+        <p className="text-sm font-semibold text-foreground">খাত অনুযায়ী খরচ</p>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Breakdown of approved & paid expenses — {year}
+          অনুমোদিত ও পরিশোধিত খরচের বিভাজন — {toBengaliDigits(year)}
         </p>
       </div>
 
@@ -53,7 +53,7 @@ export function ExpenseCategoryBreakdown({ categories, loading, year }: Props) {
           <SkeletonRows />
         ) : visible.length === 0 ? (
           <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
-            No expense data for {year}
+            {toBengaliDigits(year)} সালের কোনো খরচের তথ্য নেই
           </div>
         ) : (
           <div className="space-y-3.5">
@@ -69,7 +69,7 @@ export function ExpenseCategoryBreakdown({ categories, loading, year }: Props) {
                     <span className="text-foreground font-medium">{cat.label}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">{cat.percentage.toFixed(1)}%</span>
+                    <span className="text-muted-foreground">{toBengaliDigits(cat.percentage.toFixed(1))}%</span>
                     <span className="font-semibold text-foreground w-[70px] text-right">
                       {formatCurrency(cat.total)}
                     </span>

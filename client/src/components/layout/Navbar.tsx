@@ -10,26 +10,27 @@ import { getInitials } from '@/lib/utils';
 // ── Breadcrumb ────────────────────────────────────────────────────────────────
 
 const ROUTE_LABELS: Record<string, string> = {
-  '/dashboard':    'Dashboard',
-  '/members':      'Members',
-  '/contributions':'Contributions',
-  '/expenses':     'Expenses',
-  '/donations':    'Donations',
-  '/notices':      'Notices',
-  '/meetings':     'Meetings',
-  '/reports':      'Reports',
-  '/settings':     'Settings',
-  '/users':        'User Accounts',
+  '/dashboard':        'ড্যাশবোর্ড',
+  '/members':          'সদস্য',
+  '/contributions':    'চাঁদা',
+  '/payment-requests': 'পেমেন্ট অনুরোধ',
+  '/expenses':         'খরচ',
+  '/donations':        'অনুদান',
+  '/notices':          'নোটিশ',
+  '/meetings':         'সভা',
+  '/reports':          'রিপোর্ট',
+  '/settings':         'সেটিংস',
+  '/users':            'ইউজার অ্যাকাউন্ট',
 };
 
 function Breadcrumb() {
   const { pathname } = useLocation();
   const base = '/' + pathname.split('/')[1];
-  const label = ROUTE_LABELS[base] ?? 'Page';
+  const label = ROUTE_LABELS[base] ?? 'পেইজ';
 
   return (
     <div className="flex items-center gap-1.5 text-sm">
-      <span className="text-muted-foreground">Al Maqam</span>
+      <span className="text-muted-foreground">আল মাকাম</span>
       <span className="text-muted-foreground">/</span>
       <span className="font-medium text-foreground">{label}</span>
     </div>
@@ -79,8 +80,8 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     setError('');
 
-    if (next.length < 8) { setError('New password must be at least 8 characters'); return; }
-    if (next !== confirm) { setError('New passwords do not match'); return; }
+    if (next.length < 8) { setError('নতুন পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে'); return; }
+    if (next !== confirm) { setError('নতুন পাসওয়ার্ড দুটো মিলছে না'); return; }
 
     setLoading(true);
     try {
@@ -92,7 +93,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to change password');
+      setError(msg ?? 'পাসওয়ার্ড পরিবর্তন ব্যর্থ হয়েছে');
     } finally {
       setLoading(false);
     }
@@ -106,7 +107,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Change Password</h2>
+          <h2 className="text-lg font-semibold">পাসওয়ার্ড পরিবর্তন</h2>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-muted text-muted-foreground">
             <X className="h-5 w-5" />
           </button>
@@ -115,15 +116,15 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
         {done ? (
           <div className="p-6 text-center space-y-3">
             <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
-            <p className="font-semibold text-foreground">Password changed</p>
+            <p className="font-semibold text-foreground">পাসওয়ার্ড পরিবর্তন হয়েছে</p>
             <p className="text-sm text-muted-foreground">
-              Your password has been updated successfully.
+              আপনার পাসওয়ার্ড সফলভাবে আপডেট হয়েছে।
             </p>
             <button
               onClick={onClose}
               className="mt-2 w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90"
             >
-              Done
+              সম্পন্ন
             </button>
           </div>
         ) : (
@@ -136,7 +137,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Current Password
+                বর্তমান পাসওয়ার্ড
               </label>
               <input
                 type={show ? 'text' : 'password'}
@@ -149,7 +150,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                New Password
+                নতুন পাসওয়ার্ড
               </label>
               <input
                 type={show ? 'text' : 'password'}
@@ -162,7 +163,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Confirm New Password
+                নতুন পাসওয়ার্ড নিশ্চিত করুন
               </label>
               <input
                 type={show ? 'text' : 'password'}
@@ -179,7 +180,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
               {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              {show ? 'Hide passwords' : 'Show passwords'}
+              {show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
             </button>
 
             <div className="flex gap-3 pt-2">
@@ -188,14 +189,14 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
                 onClick={onClose}
                 className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted"
               >
-                Cancel
+                বাতিল
               </button>
               <button
                 type="submit"
                 disabled={loading || !current || !next || !confirm}
                 className="flex-1 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60"
               >
-                {loading ? 'Saving…' : 'Update Password'}
+                {loading ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড আপডেট'}
               </button>
             </div>
           </form>
@@ -261,14 +262,14 @@ function UserMenu() {
                 onClick={() => { setOpen(false); navigate('/dashboard?edit=profile'); }}
               >
                 <User className="h-4 w-4 text-muted-foreground" />
-                My Profile
+                আমার প্রোফাইল
               </button>
               <button
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors"
                 onClick={() => { setOpen(false); setShowChangePw(true); }}
               >
                 <KeyRound className="h-4 w-4 text-muted-foreground" />
-                Change Password
+                পাসওয়ার্ড পরিবর্তন
               </button>
               <div className="my-1 border-t" />
               <button
@@ -276,7 +277,7 @@ function UserMenu() {
                 onClick={() => { setOpen(false); logout(); }}
               >
                 <LogOut className="h-4 w-4" />
-                Log out
+                লগ আউট
               </button>
             </div>
           </div>

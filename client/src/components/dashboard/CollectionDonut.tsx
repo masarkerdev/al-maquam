@@ -4,6 +4,7 @@
  * Data source: ContributionMonthlyData.summary (already fetched by useCollectionChart).
  */
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { toBengaliDigits } from '@/lib/utils';
 import type { ContributionMonthlyData } from '@/types/dashboard.types';
 
 interface Props {
@@ -12,11 +13,11 @@ interface Props {
 }
 
 const STATUS_META = [
-  { key: 'PAID',          label: 'Paid',          color: '#10b981' },
-  { key: 'PARTIAL',       label: 'Partial',       color: '#f59e0b' },
-  { key: 'PENDING',       label: 'Pending',       color: '#94a3b8' },
-  { key: 'WAIVED',        label: 'Waived',        color: '#a78bfa' },
-  { key: 'NOT_GENERATED', label: 'Not generated', color: '#e2e8f0' },
+  { key: 'PAID',          label: 'পরিশোধিত',   color: '#10b981' },
+  { key: 'PARTIAL',       label: 'আংশিক',      color: '#f59e0b' },
+  { key: 'PENDING',       label: 'বাকি',       color: '#94a3b8' },
+  { key: 'WAIVED',        label: 'মওকুফ',      color: '#a78bfa' },
+  { key: 'NOT_GENERATED', label: 'তৈরি হয়নি', color: '#e2e8f0' },
 ] as const;
 
 function CustomTooltip({ active, payload }: { active?: boolean; payload?: { name: string; value: number }[] }) {
@@ -24,14 +25,14 @@ function CustomTooltip({ active, payload }: { active?: boolean; payload?: { name
   return (
     <div className="rounded-lg border bg-popover px-3 py-2 shadow-lg text-xs">
       <p className="font-semibold">{payload[0].name}</p>
-      <p className="text-muted-foreground">{payload[0].value} member{payload[0].value !== 1 ? 's' : ''}</p>
+      <p className="text-muted-foreground">{toBengaliDigits(payload[0].value)} জন</p>
     </div>
   );
 }
 
 export function CollectionDonut({ data, loading }: Props) {
   const summary = data?.summary;
-  const month   = data?.period.label ?? 'This month';
+  const month   = data?.period.label ?? 'এ মাস';
 
   const chartData = summary
     ? STATUS_META.map((s) => ({
@@ -47,7 +48,7 @@ export function CollectionDonut({ data, loading }: Props) {
   return (
     <div className="rounded-xl border bg-card shadow-sm">
       <div className="border-b px-5 py-4">
-        <p className="text-sm font-semibold text-foreground">Contribution Status</p>
+        <p className="text-sm font-semibold text-foreground">চাঁদার অবস্থা</p>
         <p className="text-xs text-muted-foreground mt-0.5">{month}</p>
       </div>
 
@@ -65,7 +66,7 @@ export function CollectionDonut({ data, loading }: Props) {
           </div>
         ) : total === 0 ? (
           <div className="flex h-32 items-center justify-center text-sm text-muted-foreground">
-            No data yet
+            এখনো কোনো তথ্য নেই
           </div>
         ) : (
           <>
@@ -93,9 +94,9 @@ export function CollectionDonut({ data, loading }: Props) {
               {/* Centre label */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <p className="text-2xl font-bold text-foreground">
-                  {total > 0 ? Math.round((paid / total) * 100) : 0}%
+                  {toBengaliDigits(total > 0 ? Math.round((paid / total) * 100) : 0)}%
                 </p>
-                <p className="text-[10px] text-muted-foreground">Paid</p>
+                <p className="text-[10px] text-muted-foreground">পরিশোধিত</p>
               </div>
             </div>
 
@@ -111,7 +112,7 @@ export function CollectionDonut({ data, loading }: Props) {
                       <span className="text-muted-foreground">{s.label}</span>
                     </div>
                     <span className="font-semibold text-foreground">
-                      {val} <span className="font-normal text-muted-foreground">/ {total}</span>
+                      {toBengaliDigits(val)} <span className="font-normal text-muted-foreground">/ {toBengaliDigits(total)}</span>
                     </span>
                   </div>
                 );

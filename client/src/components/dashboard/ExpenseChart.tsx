@@ -8,7 +8,7 @@ import {
   ResponsiveContainer, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, Cell,
 } from 'recharts';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, toBengaliDigits } from '@/lib/utils';
 import type { ExpenseChartPoint } from '@/types/dashboard.types';
 
 // ── Custom tooltip ────────────────────────────────────────────────────────────
@@ -25,11 +25,11 @@ function CustomTooltip({ active, payload, label }: {
     <div className="rounded-lg border bg-popover px-4 py-3 shadow-lg text-sm">
       <p className="mb-2 font-semibold text-foreground">{label}</p>
       <p className="text-amber-600">
-        Expenses:{' '}
+        খরচ:{' '}
         <span className="font-semibold">{formatCurrency(value)}</span>
       </p>
       <p className="text-xs text-muted-foreground mt-1">
-        {item.count} transaction{item.count !== 1 ? 's' : ''}
+        {toBengaliDigits(item.count)}টি লেনদেন
       </p>
     </div>
   );
@@ -80,15 +80,14 @@ export function ExpenseChart({ data, loading, year, onYearChange }: ExpenseChart
   // Determine current month for highlighting
   const now          = new Date();
   const currentMonth = now.getFullYear() === year ? now.getMonth() : -1;
-  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
   return (
     <div className="rounded-xl border bg-card shadow-sm">
       <div className="flex items-center justify-between border-b px-5 py-4">
         <div>
-          <p className="text-sm font-semibold text-foreground">Expense Trend</p>
+          <p className="text-sm font-semibold text-foreground">খরচের ধারা</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Approved & paid expenses by month
+            মাসভিত্তিক অনুমোদিত ও পরিশোধিত খরচ
           </p>
         </div>
 
@@ -101,7 +100,7 @@ export function ExpenseChart({ data, loading, year, onYearChange }: ExpenseChart
             >
               ‹
             </button>
-            <span className="w-12 text-center text-sm font-medium">{year}</span>
+            <span className="w-12 text-center text-sm font-medium">{toBengaliDigits(year)}</span>
             <button
               onClick={() => onYearChange(year + 1)}
               disabled={year >= new Date().getFullYear()}
@@ -118,7 +117,7 @@ export function ExpenseChart({ data, loading, year, onYearChange }: ExpenseChart
           <ChartSkeleton />
         ) : !hasData ? (
           <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
-            No expense data for {year}
+            {toBengaliDigits(year)} সালের কোনো খরচের তথ্য নেই
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
@@ -132,7 +131,7 @@ export function ExpenseChart({ data, loading, year, onYearChange }: ExpenseChart
               />
               <YAxis
                 tickFormatter={(v: number) =>
-                  v === 0 ? '0' : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)
+                  v === 0 ? '০' : v >= 1000 ? `${toBengaliDigits((v / 1000).toFixed(0))}k` : toBengaliDigits(v)
                 }
                 tick={{ fontSize: 11, fill: '#94a3b8' }}
                 axisLine={false}
@@ -141,7 +140,7 @@ export function ExpenseChart({ data, loading, year, onYearChange }: ExpenseChart
               />
               <Tooltip content={<CustomTooltip />} cursor={{ fill: '#fef9f0' }} />
 
-              <Bar dataKey="total" name="Expenses" shape={<RoundedBar />} maxBarSize={48}>
+              <Bar dataKey="total" name="খরচ" shape={<RoundedBar />} maxBarSize={48}>
                 {data.map((_, index) => (
                   <Cell
                     key={`cell-${index}`}
@@ -165,9 +164,9 @@ export function ExpenseChart({ data, loading, year, onYearChange }: ExpenseChart
       {!loading && hasData && (
         <div className="grid grid-cols-3 divide-x border-t text-center">
           {[
-            { label: 'Total', value: formatCurrency(data.reduce((s, d) => s + d.total, 0)) },
-            { label: 'Monthly avg', value: formatCurrency(Math.round(data.filter(d=>d.total>0).reduce((s,d)=>s+d.total,0) / Math.max(1, data.filter(d=>d.total>0).length))) },
-            { label: 'Transactions', value: data.reduce((s, d) => s + d.count, 0).toString() },
+            { label: 'মোট', value: formatCurrency(data.reduce((s, d) => s + d.total, 0)) },
+            { label: 'মাসিক গড়', value: formatCurrency(Math.round(data.filter(d=>d.total>0).reduce((s,d)=>s+d.total,0) / Math.max(1, data.filter(d=>d.total>0).length))) },
+            { label: 'লেনদেন', value: toBengaliDigits(data.reduce((s, d) => s + d.count, 0)) },
           ].map((item) => (
             <div key={item.label} className="py-3 px-2">
               <p className="text-xs text-muted-foreground">{item.label}</p>

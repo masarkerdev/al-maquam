@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
 
 export type Trend = 'up' | 'down' | 'neutral';
 
@@ -43,7 +43,7 @@ export function StatCard({
     ? '—'
     : isCurrency
     ? formatCurrency(Number(value))
-    : value;
+    : toBengaliDigits(value);
 
   return (
     <div className={cn(

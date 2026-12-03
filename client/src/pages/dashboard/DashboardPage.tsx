@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Users, UserCheck, Banknote, TrendingDown, AlertCircle, Receipt } from 'lucide-react';
 import { useAuthStore }      from '@/store/auth.store';
-import { formatDate, formatCurrency } from '@/lib/utils';
+import { formatDate, formatCurrency, toBengaliDigits } from '@/lib/utils';
 
 import {
   useAdminDashboard,
@@ -33,11 +33,10 @@ function PendingAlert({ count, amount }: { count: number; amount: number }) {
     <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 animate-fade-in">
       <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
       <p className="text-sm text-amber-800">
-        <span className="font-semibold">{count} expense{count !== 1 ? 's' : ''}</span>
-        {' '}worth{' '}
-        <span className="font-semibold">{formatCurrency(amount)}</span>
-        {' '}awaiting approval.{' '}
-        <a href="/expenses" className="underline font-medium">Review →</a>
+        <span className="font-semibold">{toBengaliDigits(count)}টি খরচ</span>
+        {' '}(<span className="font-semibold">{formatCurrency(amount)}</span>)
+        {' '}অনুমোদনের অপেক্ষায়।{' '}
+        <a href="/expenses" className="underline font-medium">পর্যালোচনা →</a>
       </p>
     </div>
   );
@@ -69,14 +68,14 @@ function AdminDashboard() {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Admin Dashboard</h1>
+          <h1 className="text-2xl font-bold text-foreground">অ্যাডমিন ড্যাশবোর্ড</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {formatDate(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
           </p>
         </div>
         <div className="hidden sm:flex items-center gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm">
           <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-xs text-muted-foreground">Live data</span>
+          <span className="text-xs text-muted-foreground">লাইভ ডেটা</span>
         </div>
       </div>
 
@@ -90,22 +89,22 @@ function AdminDashboard() {
 
         {loading ? <StatCardSkeleton /> : (
           <StatCard
-            label="Total Members"
+            label="মোট সদস্য"
             value={members?.total ?? 0}
-            sub={`${members?.newThisMonth ?? 0} joined this month`}
+            sub={`এ মাসে ${toBengaliDigits(members?.newThisMonth ?? 0)} জন নতুন`}
             icon={Users}
             iconCls="bg-blue-100 text-blue-700"
             accentBorder="border-t-2 border-t-blue-500"
             trend={members?.newThisMonth ? 'up' : 'neutral'}
-            trendLabel={members?.newThisMonth ? `+${members.newThisMonth} new` : 'Stable'}
+            trendLabel={members?.newThisMonth ? `+${toBengaliDigits(members.newThisMonth)} নতুন` : 'স্থিতিশীল'}
           />
         )}
 
         {loading ? <StatCardSkeleton /> : (
           <StatCard
-            label="Active Members"
+            label="সক্রিয় সদস্য"
             value={members?.active ?? 0}
-            sub={`${members?.inactive ?? 0} inactive · ${members?.suspended ?? 0} suspended`}
+            sub={`${toBengaliDigits(members?.inactive ?? 0)} নিষ্ক্রিয় · ${toBengaliDigits(members?.suspended ?? 0)} স্থগিত`}
             icon={UserCheck}
             iconCls="bg-emerald-100 text-emerald-700"
             accentBorder="border-t-2 border-t-emerald-500"
@@ -114,9 +113,9 @@ function AdminDashboard() {
 
         {loading ? <StatCardSkeleton /> : (
           <StatCard
-            label="Total Collection"
+            label="মোট আদায়"
             value={financial?.totalIncome ?? 0}
-            sub="All-time contributions + donations"
+            sub="সর্বমোট চাঁদা + অনুদান"
             icon={Banknote}
             iconCls="bg-green-100 text-green-700"
             accentBorder="border-t-2 border-t-green-500"
@@ -126,9 +125,9 @@ function AdminDashboard() {
 
         {loading ? <StatCardSkeleton /> : (
           <StatCard
-            label="Total Expenses"
+            label="মোট খরচ"
             value={financial?.totalExpenses ?? 0}
-            sub="Approved & paid (all-time)"
+            sub="অনুমোদিত ও পরিশোধিত (সর্বমোট)"
             icon={TrendingDown}
             iconCls="bg-red-100 text-red-600"
             accentBorder="border-t-2 border-t-red-400"
@@ -188,7 +187,7 @@ function AdminDashboard() {
           <div className="rounded-xl border bg-card shadow-sm p-5">
             <div className="flex items-center gap-2 mb-4">
               <Receipt className="h-4 w-4 text-muted-foreground" />
-              <p className="text-sm font-semibold text-foreground">Pending Approvals</p>
+              <p className="text-sm font-semibold text-foreground">অনুমোদনের অপেক্ষায়</p>
             </div>
             {adminLoading ? (
               <div className="space-y-2">
@@ -198,16 +197,16 @@ function AdminDashboard() {
             ) : (
               <>
                 <p className="text-3xl font-bold text-foreground">
-                  {admin?.pendingExpenses.count ?? 0}
+                  {toBengaliDigits(admin?.pendingExpenses.count ?? 0)}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {admin?.pendingExpenses.count
-                    ? `${formatCurrency(admin.pendingExpenses.amount)} to review`
-                    : 'Nothing pending'}
+                    ? `${formatCurrency(admin.pendingExpenses.amount)} পর্যালোচনার জন্য`
+                    : 'কিছু বাকি নেই'}
                 </p>
                 {(admin?.pendingExpenses.count ?? 0) > 0 && (
                   <a href="/expenses" className="mt-3 inline-block text-xs font-medium text-primary hover:underline">
-                    Review expenses →
+                    খরচ পর্যালোচনা →
                   </a>
                 )}
               </>
@@ -215,7 +214,7 @@ function AdminDashboard() {
           </div>
 
           <div className="rounded-xl border bg-card shadow-sm p-5">
-            <p className="text-sm font-semibold text-foreground mb-4">Member Coverage</p>
+            <p className="text-sm font-semibold text-foreground mb-4">সদস্য পরিসংখ্যান</p>
             {membersLoading ? (
               <div className="space-y-3">
                 {[0,1,2].map((i) => (
@@ -231,16 +230,16 @@ function AdminDashboard() {
             ) : (
               <div className="space-y-3.5">
                 {[
-                  { label: 'With account',    value: members?.withAccount ?? 0,    total: members?.total ?? 1, color: '#3b82f6' },
-                  { label: 'With photo',      value: members?.withPhoto ?? 0,      total: members?.total ?? 1, color: '#a78bfa' },
-                  { label: 'New this month',  value: members?.newThisMonth ?? 0,   total: members?.active ?? 1, color: '#10b981' },
+                  { label: 'অ্যাকাউন্ট আছে', value: members?.withAccount ?? 0,    total: members?.total ?? 1, color: '#3b82f6' },
+                  { label: 'ছবি আছে',       value: members?.withPhoto ?? 0,      total: members?.total ?? 1, color: '#a78bfa' },
+                  { label: 'এ মাসে নতুন',   value: members?.newThisMonth ?? 0,   total: members?.active ?? 1, color: '#10b981' },
                 ].map((row) => {
                   const pct = Math.min(100, row.total > 0 ? (row.value / row.total) * 100 : 0);
                   return (
                     <div key={row.label}>
                       <div className="flex justify-between text-xs mb-1.5">
                         <span className="text-muted-foreground">{row.label}</span>
-                        <span className="font-semibold text-foreground">{row.value}</span>
+                        <span className="font-semibold text-foreground">{toBengaliDigits(row.value)}</span>
                       </div>
                       <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                         <div

@@ -2,7 +2,7 @@
  * Compact current-month collection status bar.
  * Shows due, collected, outstanding as a segmented progress track.
  */
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, toBengaliDigits } from '@/lib/utils';
 import { cn } from '@/lib/utils';
 
 interface CollectionRateBarProps {
@@ -32,12 +32,12 @@ export function CollectionRateBar({ due, collected, loading }: CollectionRateBar
   return (
     <div className="rounded-xl border bg-card shadow-sm p-5">
       <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold text-foreground">This Month's Collection</p>
+        <p className="text-sm font-semibold text-foreground">এ মাসের আদায়</p>
         <span className={cn(
           'rounded-full px-2.5 py-0.5 text-xs font-semibold text-white',
           colour,
         )}>
-          {rate.toFixed(1)}%
+          {toBengaliDigits(rate.toFixed(1))}%
         </span>
       </div>
 
@@ -52,9 +52,9 @@ export function CollectionRateBar({ due, collected, loading }: CollectionRateBar
       {/* Labels */}
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         {[
-          { label: 'Billed',       value: formatCurrency(due),         cls: 'text-muted-foreground' },
-          { label: 'Collected',    value: formatCurrency(collected),    cls: 'text-blue-600' },
-          { label: 'Outstanding',  value: formatCurrency(outstanding),  cls: outstanding > 0 ? 'text-red-500' : 'text-emerald-600' },
+          { label: 'বিল',   value: formatCurrency(due),         cls: 'text-muted-foreground' },
+          { label: 'আদায়',  value: formatCurrency(collected),    cls: 'text-blue-600' },
+          { label: 'বকেয়া', value: formatCurrency(outstanding),  cls: outstanding > 0 ? 'text-red-500' : 'text-emerald-600' },
         ].map((item) => (
           <div key={item.label}>
             <p className={cn('text-sm font-bold', item.cls)}>{item.value}</p>

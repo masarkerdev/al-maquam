@@ -8,6 +8,7 @@ import {
   ChevronLeft, ChevronRight, LogOut, Layers,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ROLE_LABELS } from '@/lib/constants';
 import { Logo } from '@/components/shared/Logo';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -28,39 +29,39 @@ interface NavSection {
 
 const NAV_SECTIONS: NavSection[] = [
   {
-    title: 'Overview',
+    title: 'সারসংক্ষেপ',
     items: [
-      { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { label: 'ড্যাশবোর্ড', href: '/dashboard', icon: LayoutDashboard },
     ],
   },
   {
-    title: 'Management',
+    title: 'ব্যবস্থাপনা',
     items: [
-      { label: 'Members',       href: '/members',       icon: Users,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
-      { label: 'Contributions',    href: '/contributions',    icon: CreditCard, roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
-      { label: 'Payment Requests', href: '/payment-requests', icon: Bell,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
-      { label: 'Expenses',      href: '/expenses',      icon: Receipt,     roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
-      { label: 'Donations',     href: '/donations',     icon: Heart,   roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'সদস্য',          href: '/members',          icon: Users,      roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'চাঁদা',          href: '/contributions',    icon: CreditCard, roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'পেমেন্ট অনুরোধ', href: '/payment-requests', icon: Bell,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'খরচ',            href: '/expenses',         icon: Receipt,    roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'অনুদান',         href: '/donations',        icon: Heart,      roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
     ],
   },
   {
-    title: 'Communication',
+    title: 'যোগাযোগ',
     items: [
-      { label: 'Notices',  href: '/notices',  icon: Bell },
-      { label: 'Meetings', href: '/meetings', icon: CalendarDays },
+      { label: 'নোটিশ', href: '/notices',  icon: Bell },
+      { label: 'সভা',   href: '/meetings', icon: CalendarDays },
     ],
   },
   {
-    title: 'Analytics',
+    title: 'বিশ্লেষণ',
     items: [
-      { label: 'Reports', href: '/reports', icon: BarChart3, roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'রিপোর্ট', href: '/reports', icon: BarChart3, roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
     ],
   },
   {
-    title: 'Administration',
+    title: 'প্রশাসন',
     items: [
-      { label: 'User Accounts', href: '/users',    icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
-      { label: 'Settings',      href: '/settings', icon: Settings,    roles: ['SUPER_ADMIN','ADMIN'] },
+      { label: 'ইউজার অ্যাকাউন্ট', href: '/users',    icon: ShieldCheck, roles: ['SUPER_ADMIN'] },
+      { label: 'সেটিংস',           href: '/settings', icon: Settings,    roles: ['SUPER_ADMIN','ADMIN'] },
     ],
   },
 ];
@@ -184,7 +185,7 @@ export function Sidebar({ onMobileClose }: SidebarProps) {
                     key={item.href}
                     item={item}
                     collapsed={collapsed}
-                    badge={item.label === 'Members' && pendingCount > 0 ? String(pendingCount) : item.label === 'Payment Requests' && paymentRequestCount > 0 ? String(paymentRequestCount) : undefined}
+                    badge={item.label === 'সদস্য' && pendingCount > 0 ? String(pendingCount) : item.label === 'পেমেন্ট অনুরোধ' && paymentRequestCount > 0 ? String(paymentRequestCount) : undefined}
                   />
                 ))}
               </div>
@@ -206,7 +207,7 @@ export function Sidebar({ onMobileClose }: SidebarProps) {
                 {user.memberProfile?.fullName ?? user.email}
               </p>
               <p className="truncate text-[10px] text-sidebar-text">
-                {user.role.replace('_', ' ')}
+                {ROLE_LABELS[user.role] ?? user.role}
               </p>
             </div>
           </div>
@@ -221,17 +222,17 @@ export function Sidebar({ onMobileClose }: SidebarProps) {
               'text-sidebar-text hover:bg-sidebar-hover hover:text-red-400 transition-colors',
               collapsed ? 'justify-center' : '',
             )}
-            title="Log out"
+            title="লগ আউট"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {!collapsed && 'Log out'}
+            {!collapsed && 'লগ আউট'}
           </button>
 
           {/* Collapse toggle */}
           <button
             onClick={() => setCollapsed((c) => !c)}
             className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-text hover:bg-sidebar-hover hover:text-slate-200 transition-colors"
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'মেনু বড় করুন' : 'মেনু ছোট করুন'}
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" />

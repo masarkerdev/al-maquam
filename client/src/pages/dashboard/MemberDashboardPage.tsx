@@ -31,10 +31,10 @@ function NoProfileBanner() {
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50 px-6 py-8 text-center">
       <p className="text-base font-semibold text-amber-900">
-        No member profile linked to your account
+        আপনার অ্যাকাউন্টের সাথে কোনো সদস্য প্রোফাইল যুক্ত নেই
       </p>
       <p className="mt-1 text-sm text-amber-700">
-        Contact an administrator to link your account to a member profile.
+        আপনার অ্যাকাউন্টটি একটি সদস্য প্রোফাইলের সাথে যুক্ত করতে অ্যাডমিনের সাথে যোগাযোগ করুন।
       </p>
     </div>
   );
@@ -59,7 +59,7 @@ export function MemberDashboardPage() {
       {/* ── Header ──────────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">My Dashboard</h1>
+          <h1 className="text-2xl font-bold text-foreground">আমার ড্যাশবোর্ড</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {dashboard?.profile.fullName ?? user.email}
             {dashboard?.profile.membershipNo && (
@@ -70,7 +70,7 @@ export function MemberDashboardPage() {
         {/* Refresh hint */}
         <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
           <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Live
+          লাইভ
         </div>
       </div>
 

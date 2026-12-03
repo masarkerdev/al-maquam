@@ -24,7 +24,7 @@ export function BalanceCard({ netBalance, totalIncome, totalExpenses, loading }:
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Available Balance
+              বর্তমান ব্যালেন্স
             </p>
             <p className={`mt-2 text-2xl font-bold ${isPositive ? 'text-indigo-700' : 'text-red-600'}`}>
               {loading ? '—' : formatCurrency(netBalance)}
@@ -35,14 +35,14 @@ export function BalanceCard({ netBalance, totalIncome, totalExpenses, loading }:
               <div className="mt-3 flex gap-4">
                 <div className="flex items-center gap-1.5 text-xs">
                   <ArrowUpRight className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-muted-foreground">Income</span>
+                  <span className="text-muted-foreground">আয়</span>
                   <span className="font-semibold text-foreground">
                     {formatCurrency(totalIncome)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs">
                   <ArrowDownRight className="h-3.5 w-3.5 text-red-400" />
-                  <span className="text-muted-foreground">Spent</span>
+                  <span className="text-muted-foreground">ব্যয়</span>
                   <span className="font-semibold text-foreground">
                     {formatCurrency(totalExpenses)}
                   </span>

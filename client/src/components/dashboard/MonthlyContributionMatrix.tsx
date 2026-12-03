@@ -11,13 +11,12 @@
  */
 import { useState } from 'react';
 import { CalendarRange, ChevronLeft, ChevronRight, Users } from 'lucide-react';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
+import { MONTH_NAMES_SHORT } from '@/lib/constants';
 import { useMonthlyMatrix } from '@/hooks/useDashboard';
 
-const MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-
 // 0 shows as a dim dash (like the empty cells in a ledger sheet)
-const fmt = (n: number) => (n > 0 ? n.toLocaleString() : '—');
+const fmt = (n: number) => (n > 0 ? toBengaliDigits(n.toLocaleString()) : '—');
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 
@@ -40,9 +39,9 @@ function Empty({ year }: { year: number }) {
   return (
     <div className="flex flex-col items-center justify-center py-10 text-center">
       <Users className="h-8 w-8 text-muted-foreground/30 mb-3" />
-      <p className="text-sm font-medium text-foreground">No member data for {year}</p>
+      <p className="text-sm font-medium text-foreground">{toBengaliDigits(year)} সালের কোনো সদস্য তথ্য নেই</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        Contributions recorded for {year} will appear here.
+        {toBengaliDigits(year)} সালের চাঁদা রেকর্ড হলে এখানে দেখা যাবে।
       </p>
     </div>
   );
@@ -60,7 +59,7 @@ export function MonthlyContributionMatrix() {
   const rows          = data?.rows ?? [];
   const monthlyTotals = data?.monthlyTotals ?? Array(12).fill(0);
   const grandTotal    = data?.grandTotal ?? 0;
-  const yy            = String(year).slice(-2);
+  const yy            = toBengaliDigits(String(year).slice(-2));
 
   const isCurrentCol = (i: number) => year === currentYear && i + 1 === currentMonth;
 
@@ -72,9 +71,9 @@ export function MonthlyContributionMatrix() {
         <div className="flex items-center gap-2">
           <CalendarRange className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
-            <p className="text-sm font-semibold text-foreground">Monthly Contributions by Member</p>
+            <p className="text-sm font-semibold text-foreground">সদস্যভিত্তিক মাসিক চাঁদা</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Who paid how much, month by month · amounts in ৳ (BDT)
+              কে কত দিয়েছে, মাসে মাসে · পরিমাণ ৳ (টাকা)
             </p>
           </div>
         </div>
@@ -85,18 +84,18 @@ export function MonthlyContributionMatrix() {
             <button
               onClick={() => setYear((y) => y - 1)}
               className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              aria-label="Previous year"
+              aria-label="আগের বছর"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="min-w-[3rem] text-center text-sm font-semibold text-foreground tabular-nums">
-              {year}
+              {toBengaliDigits(year)}
             </span>
             <button
               onClick={() => setYear((y) => Math.min(currentYear, y + 1))}
               disabled={year >= currentYear}
               className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              aria-label="Next year"
+              aria-label="পরের বছর"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -122,9 +121,9 @@ export function MonthlyContributionMatrix() {
               <thead>
                 <tr className="text-xs text-muted-foreground">
                   <th className="sticky left-0 z-20 bg-card px-3 py-2 text-left font-semibold border-b">
-                    Member
+                    সদস্য
                   </th>
-                  {MONTH_SHORT.map((m, i) => (
+                  {MONTH_NAMES_SHORT.map((m, i) => (
                     <th
                       key={m}
                       className={cn(
@@ -136,7 +135,7 @@ export function MonthlyContributionMatrix() {
                     </th>
                   ))}
                   <th className="sticky right-0 z-20 bg-card px-3 py-2 text-right font-semibold border-b">
-                    Total
+                    মোট
                   </th>
                 </tr>
               </thead>
@@ -149,7 +148,7 @@ export function MonthlyContributionMatrix() {
                     <td className="sticky left-0 z-10 bg-card group-hover:bg-muted/30 px-3 py-2 transition-colors">
                       <div className="flex items-center gap-2.5">
                         <span className="w-5 text-right text-xs text-muted-foreground tabular-nums shrink-0">
-                          {r.serial}
+                          {toBengaliDigits(r.serial)}
                         </span>
                         <div className="min-w-0">
                           <p className="font-medium text-foreground truncate max-w-[150px]">{r.fullName}</p>
@@ -184,7 +183,7 @@ export function MonthlyContributionMatrix() {
               <tfoot>
                 <tr className="bg-muted/50 font-semibold">
                   <td className="sticky left-0 z-10 bg-muted/50 px-3 py-2.5 text-foreground whitespace-nowrap">
-                    Total ({rows.length})
+                    মোট ({toBengaliDigits(rows.length)})
                   </td>
                   {monthlyTotals.map((t, i) => (
                     <td
