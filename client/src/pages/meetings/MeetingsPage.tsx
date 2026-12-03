@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Plus, MapPin, Clock, CheckCircle2, XCircle, Calendar } from 'lucide-react';
 import { apiClient } from '@/api/client';
-import { cn, formatDate } from '@/lib/utils';
+import { cn, formatDate, toBengaliDigits } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
 
 interface Meeting {
@@ -18,16 +18,16 @@ interface Meeting {
 }
 
 const STATUS_CONFIG = {
-  SCHEDULED:  { cls: 'bg-blue-100 text-blue-700',    icon: Clock,        label: 'Scheduled'  },
-  COMPLETED:  { cls: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2, label: 'Completed'  },
-  CANCELLED:  { cls: 'bg-red-100 text-red-700',      icon: XCircle,      label: 'Cancelled'  },
+  SCHEDULED:  { cls: 'bg-blue-100 text-blue-700',    icon: Clock,        label: 'নির্ধারিত'  },
+  COMPLETED:  { cls: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2, label: 'সম্পন্ন'  },
+  CANCELLED:  { cls: 'bg-red-100 text-red-700',      icon: XCircle,      label: 'বাতিল'  },
 };
 
 // ── Add Meeting Modal ─────────────────────────────────────────────────────────
 function AddMeetingModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
   const [form, setForm] = useState({
     title: '', agenda: '', location: '',
-    scheduledAt: '', 
+    scheduledAt: '',
   });
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
@@ -47,7 +47,7 @@ function AddMeetingModal({ onClose, onSuccess }: { onClose: () => void; onSucces
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to create meeting');
+      setError(msg ?? 'সভা তৈরি ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 
@@ -57,45 +57,45 @@ function AddMeetingModal({ onClose, onSuccess }: { onClose: () => void; onSucces
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-lg rounded-2xl bg-card shadow-xl animate-fade-in">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Schedule Meeting</h2>
+          <h2 className="text-lg font-semibold">সভা নির্ধারণ</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Title *</label>
-            <input className={inputCls} placeholder="e.g. Monthly General Meeting" required
+            <label className="text-xs font-medium text-muted-foreground">শিরোনাম *</label>
+            <input className={inputCls} placeholder="যেমন মাসিক সাধারণ সভা" required
               value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Date & Time *</label>
+              <label className="text-xs font-medium text-muted-foreground">তারিখ ও সময় *</label>
               <input type="datetime-local" className={inputCls} required
                 value={form.scheduledAt} onChange={e => setForm(f => ({ ...f, scheduledAt: e.target.value }))} />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Location</label>
-              <input className={inputCls} placeholder="e.g. Foundation Hall"
+              <label className="text-xs font-medium text-muted-foreground">স্থান</label>
+              <input className={inputCls} placeholder="যেমন ফাউন্ডেশন হল"
                 value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Agenda</label>
+            <label className="text-xs font-medium text-muted-foreground">আলোচ্যসূচি</label>
             <textarea rows={4}
               className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-              placeholder="Meeting agenda and discussion points…"
+              placeholder="সভার আলোচ্যসূচি ও আলোচনার বিষয়…"
               value={form.agenda} onChange={e => setForm(f => ({ ...f, agenda: e.target.value }))} />
           </div>
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
-              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">বাতিল</button>
             <button type="submit" disabled={loading}
               className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
-              {loading ? 'Scheduling…' : 'Schedule Meeting'}
+              {loading ? 'নির্ধারণ হচ্ছে…' : 'সভা নির্ধারণ'}
             </button>
           </div>
         </form>
@@ -133,10 +133,10 @@ function MeetingCard({ meeting, isAdmin, onStatusChange }: {
               <div className="flex flex-wrap gap-3 mt-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <Clock className="h-3 w-3" />
-                  {new Date(meeting.scheduledAt).toLocaleString('en-BD', {
+                  {toBengaliDigits(new Date(meeting.scheduledAt).toLocaleString('bn-BD', {
                     year: 'numeric', month: 'short', day: 'numeric',
                     hour: '2-digit', minute: '2-digit',
-                  })}
+                  }))}
                 </span>
                 {meeting.location && (
                   <span className="flex items-center gap-1">
@@ -161,7 +161,7 @@ function MeetingCard({ meeting, isAdmin, onStatusChange }: {
             {meeting.agenda.length > 120 && (
               <button onClick={() => setExpanded(e => !e)}
                 className="mt-1 text-xs font-medium text-primary hover:underline">
-                {expanded ? 'Show less' : 'Read more'}
+                {expanded ? 'কম দেখুন' : 'আরও দেখুন'}
               </button>
             )}
           </div>
@@ -170,7 +170,7 @@ function MeetingCard({ meeting, isAdmin, onStatusChange }: {
         {/* Minutes */}
         {meeting.minutes && (
           <div className="mt-3 rounded-lg bg-muted/40 px-3 py-2">
-            <p className="text-xs font-semibold text-muted-foreground mb-1">Meeting Minutes</p>
+            <p className="text-xs font-semibold text-muted-foreground mb-1">সভার কার্যবিবরণী</p>
             <p className="text-sm text-foreground">{meeting.minutes}</p>
           </div>
         )}
@@ -182,22 +182,22 @@ function MeetingCard({ meeting, isAdmin, onStatusChange }: {
               onClick={() => onStatusChange(meeting.id, 'COMPLETED')}
               className="flex items-center gap-1.5 rounded-lg bg-emerald-100 text-emerald-700 px-3 py-1.5 text-xs font-semibold hover:bg-emerald-200 transition-colors"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />Mark Completed
+              <CheckCircle2 className="h-3.5 w-3.5" />সম্পন্ন চিহ্নিত
             </button>
             <button
               onClick={() => onStatusChange(meeting.id, 'CANCELLED')}
               className="flex items-center gap-1.5 rounded-lg bg-red-100 text-red-700 px-3 py-1.5 text-xs font-semibold hover:bg-red-200 transition-colors"
             >
-              <XCircle className="h-3.5 w-3.5" />Cancel
+              <XCircle className="h-3.5 w-3.5" />বাতিল
             </button>
           </div>
         )}
 
         {/* Created info */}
         <div className="mt-3 pt-3 border-t flex items-center justify-between text-xs text-muted-foreground">
-          <span>Scheduled {formatDate(meeting.createdAt)}</span>
+          <span>নির্ধারিত {formatDate(meeting.createdAt)}</span>
           {isPast && meeting.status === 'SCHEDULED' && (
-            <span className="text-amber-600 font-medium">Past due</span>
+            <span className="text-amber-600 font-medium">সময় পেরিয়ে গেছে</span>
           )}
         </div>
       </div>
@@ -232,7 +232,7 @@ export function MeetingsPage() {
     try {
       await apiClient.patch(`/meetings/${id}`, { status: newStatus });
       refresh();
-    } catch { alert('Failed to update meeting'); }
+    } catch { alert('সভা আপডেট ব্যর্থ হয়েছে'); }
   };
 
   const upcoming  = meetings.filter(m => m.status === 'SCHEDULED' && new Date(m.scheduledAt) >= new Date());
@@ -244,13 +244,13 @@ export function MeetingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Meetings</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Foundation meetings and events</p>
+          <h1 className="text-2xl font-bold">সভা</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">ফাউন্ডেশনের সভা ও অনুষ্ঠান</p>
         </div>
         {isAdmin && (
           <button onClick={() => setShowAdd(true)}
             className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:bg-primary/90 shadow-sm">
-            <Plus className="h-4 w-4" />Schedule Meeting
+            <Plus className="h-4 w-4" />সভা নির্ধারণ
           </button>
         )}
       </div>
@@ -259,10 +259,10 @@ export function MeetingsPage() {
       <div className="flex gap-3">
         <select value={status} onChange={e => setStatus(e.target.value)}
           className="h-9 rounded-xl border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-          <option value="">All Meetings</option>
-          <option value="SCHEDULED">Scheduled</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="CANCELLED">Cancelled</option>
+          <option value="">সব সভা</option>
+          <option value="SCHEDULED">নির্ধারিত</option>
+          <option value="COMPLETED">সম্পন্ন</option>
+          <option value="CANCELLED">বাতিল</option>
         </select>
       </div>
 
@@ -276,14 +276,14 @@ export function MeetingsPage() {
       ) : meetings.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Calendar className="h-12 w-12 text-muted-foreground/30 mb-4" />
-          <p className="font-semibold">No meetings yet</p>
+          <p className="font-semibold">এখনো কোনো সভা নেই</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isAdmin ? 'Schedule the first meeting' : 'No meetings scheduled at this time'}
+            {isAdmin ? 'প্রথম সভা নির্ধারণ করুন' : 'এই মুহূর্তে কোনো সভা নির্ধারিত নেই'}
           </p>
           {isAdmin && (
             <button onClick={() => setShowAdd(true)}
               className="mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:bg-primary/90">
-              Schedule Meeting
+              সভা নির্ধারণ
             </button>
           )}
         </div>
@@ -293,7 +293,7 @@ export function MeetingsPage() {
           {upcoming.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                Upcoming ({upcoming.length})
+                আসন্ন ({toBengaliDigits(upcoming.length)})
               </h2>
               {upcoming.map(m => (
                 <MeetingCard key={m.id} meeting={m} isAdmin={isAdmin} onStatusChange={handleStatusChange} />
@@ -305,7 +305,7 @@ export function MeetingsPage() {
           {past.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                Past ({past.length})
+                অতীত ({toBengaliDigits(past.length)})
               </h2>
               {past.map(m => (
                 <MeetingCard key={m.id} meeting={m} isAdmin={isAdmin} onStatusChange={handleStatusChange} />

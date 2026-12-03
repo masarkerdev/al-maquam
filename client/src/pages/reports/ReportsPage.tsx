@@ -19,37 +19,37 @@ import { DueReportPage }        from './DueReportPage';
 const TABS = [
   {
     id:    'member-wise',
-    label: 'Member Wise',
+    label: 'সদস্যভিত্তিক',
     icon:  Users,
-    desc:  'Per-member contribution summary',
+    desc:  'প্রতি সদস্যের চাঁদার সারসংক্ষেপ',
     page:  MemberWiseReportPage,
   },
   {
     id:    'monthly',
-    label: 'Monthly Report',
+    label: 'মাসিক রিপোর্ট',
     icon:  CalendarDays,
-    desc:  'Contribution status for one month',
+    desc:  'এক মাসের চাঁদার অবস্থা',
     page:  MonthlyReportPage,
   },
   {
     id:    'yearly',
-    label: 'Yearly Report',
+    label: 'বার্ষিক রিপোর্ট',
     icon:  TrendingUp,
-    desc:  '12-month trend + member breakdown',
+    desc:  '১২ মাসের ধারা + সদস্য বিভাজন',
     page:  YearlyReportPage,
   },
   {
     id:    'expense',
-    label: 'Expense Report',
+    label: 'খরচ রিপোর্ট',
     icon:  Receipt,
-    desc:  'Full expense listing with filters',
+    desc:  'ফিল্টার সহ সম্পূর্ণ খরচের তালিকা',
     page:  ExpenseReportPage,
   },
   {
     id:    'due',
-    label: 'Due Report',
+    label: 'বকেয়া রিপোর্ট',
     icon:  AlertTriangle,
-    desc:  'Members with outstanding balances',
+    desc:  'বকেয়া আছে এমন সদস্যরা',
     page:  DueReportPage,
   },
 ] as const;
@@ -67,9 +67,9 @@ export function ReportsPage() {
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Reports</h1>
+        <h1 className="text-2xl font-bold text-foreground">রিপোর্ট</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Generate, view, and export foundation reports. All reports support PDF and Excel download.
+          ফাউন্ডেশনের রিপোর্ট তৈরি, দেখুন ও ডাউনলোড করুন। সব রিপোর্ট PDF ও Excel-এ ডাউনলোড করা যায়।
         </p>
       </div>
 

@@ -19,9 +19,13 @@ interface Notice {
 }
 
 const PRIORITY_CONFIG = {
-  URGENT:    { cls: 'bg-red-100 text-red-700',    border: 'border-l-red-500',    label: 'URGENT'    },
-  IMPORTANT: { cls: 'bg-amber-100 text-amber-700', border: 'border-l-amber-400',  label: 'IMPORTANT' },
-  NORMAL:    { cls: 'bg-slate-100 text-slate-600', border: 'border-l-slate-300',  label: 'NOTICE'    },
+  URGENT:    { cls: 'bg-red-100 text-red-700',    border: 'border-l-red-500',    label: 'জরুরি'    },
+  IMPORTANT: { cls: 'bg-amber-100 text-amber-700', border: 'border-l-amber-400',  label: 'গুরুত্বপূর্ণ' },
+  NORMAL:    { cls: 'bg-slate-100 text-slate-600', border: 'border-l-slate-300',  label: 'নোটিশ'    },
+};
+
+const AUDIENCE_LABELS: Record<string,string> = {
+  ALL: 'সবাই', MEMBERS: 'সদস্য', ADMINS: 'অ্যাডমিন',
 };
 
 // ── Add Notice Modal ──────────────────────────────────────────────────────────
@@ -48,7 +52,7 @@ function AddNoticeModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to create notice');
+      setError(msg ?? 'নোটিশ তৈরি ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 
@@ -58,49 +62,49 @@ function AddNoticeModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-lg rounded-2xl bg-card shadow-xl animate-fade-in">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Create Notice</h2>
+          <h2 className="text-lg font-semibold">নোটিশ তৈরি</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Title *</label>
-            <input className={inputCls} placeholder="Notice title" required
+            <label className="text-xs font-medium text-muted-foreground">শিরোনাম *</label>
+            <input className={inputCls} placeholder="নোটিশের শিরোনাম" required
               value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Body *</label>
+            <label className="text-xs font-medium text-muted-foreground">বিবরণ *</label>
             <textarea required rows={4}
               className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-              placeholder="Notice content…"
+              placeholder="নোটিশের বিষয়বস্তু…"
               value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Audience</label>
+              <label className="text-xs font-medium text-muted-foreground">কাদের জন্য</label>
               <select className={inputCls} value={form.audience}
                 onChange={e => setForm(f => ({ ...f, audience: e.target.value }))}>
-                <option value="ALL">Everyone</option>
-                <option value="MEMBERS">Members only</option>
-                <option value="ADMINS">Admins only</option>
+                <option value="ALL">সবাই</option>
+                <option value="MEMBERS">শুধু সদস্য</option>
+                <option value="ADMINS">শুধু অ্যাডমিন</option>
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Priority</label>
+              <label className="text-xs font-medium text-muted-foreground">গুরুত্ব</label>
               <select className={inputCls} value={form.priority}
                 onChange={e => setForm(f => ({ ...f, priority: e.target.value }))}>
-                <option value="NORMAL">Normal</option>
-                <option value="IMPORTANT">Important</option>
-                <option value="URGENT">Urgent</option>
+                <option value="NORMAL">সাধারণ</option>
+                <option value="IMPORTANT">গুরুত্বপূর্ণ</option>
+                <option value="URGENT">জরুরি</option>
               </select>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Expires On (optional)</label>
+            <label className="text-xs font-medium text-muted-foreground">মেয়াদ শেষের তারিখ (ঐচ্ছিক)</label>
             <input type="date" className={inputCls}
               value={form.expiresAt} onChange={e => setForm(f => ({ ...f, expiresAt: e.target.value }))} />
           </div>
@@ -108,15 +112,15 @@ function AddNoticeModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
           <div className="flex items-center gap-2">
             <input type="checkbox" id="publish" checked={form.isPublished}
               onChange={e => setForm(f => ({ ...f, isPublished: e.target.checked }))} />
-            <label htmlFor="publish" className="text-sm text-muted-foreground">Publish immediately</label>
+            <label htmlFor="publish" className="text-sm text-muted-foreground">এখনই প্রকাশ করুন</label>
           </div>
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
-              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">Cancel</button>
+              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">বাতিল</button>
             <button type="submit" disabled={loading}
               className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
-              {loading ? 'Creating…' : 'Create Notice'}
+              {loading ? 'তৈরি হচ্ছে…' : 'নোটিশ তৈরি'}
             </button>
           </div>
         </form>
@@ -155,7 +159,7 @@ function NoticeCard({ notice, isAdmin, onToggle, onDelete }: {
             </span>
             <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
               notice.isPublished ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
-              {notice.isPublished ? 'Published' : 'Draft'}
+              {notice.isPublished ? 'প্রকাশিত' : 'খসড়া'}
             </span>
           </div>
         </div>
@@ -168,18 +172,18 @@ function NoticeCard({ notice, isAdmin, onToggle, onDelete }: {
         {notice.body.length > 150 && (
           <button onClick={() => setExpanded(e => !e)}
             className="mt-1 ml-4 text-xs font-medium text-primary hover:underline">
-            {expanded ? 'Read less' : 'Read more'}
+            {expanded ? 'কম দেখুন' : 'আরও দেখুন'}
           </button>
         )}
 
         {/* Footer */}
         <div className="mt-3 pl-4 flex items-center justify-between flex-wrap gap-2">
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-            {notice.publishedAt && <span>Published {formatDate(notice.publishedAt)}</span>}
+            {notice.publishedAt && <span>প্রকাশিত {formatDate(notice.publishedAt)}</span>}
             {notice.expiresAt && (
-              <span className="text-amber-600">Expires {formatDate(notice.expiresAt)}</span>
+              <span className="text-amber-600">মেয়াদ শেষ {formatDate(notice.expiresAt)}</span>
             )}
-            <span>For: {notice.audience === 'ALL' ? 'Everyone' : notice.audience}</span>
+            <span>কাদের জন্য: {AUDIENCE_LABELS[notice.audience] ?? notice.audience}</span>
           </div>
 
           {/* Admin actions */}
@@ -192,13 +196,13 @@ function NoticeCard({ notice, isAdmin, onToggle, onDelete }: {
                     ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200')}
               >
-                {notice.isPublished ? <><EyeOff className="h-3 w-3" />Unpublish</> : <><Eye className="h-3 w-3" />Publish</>}
+                {notice.isPublished ? <><EyeOff className="h-3 w-3" />অপ্রকাশ</> : <><Eye className="h-3 w-3" />প্রকাশ</>}
               </button>
               <button
                 onClick={() => onDelete(notice.id)}
                 className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
               >
-                <Trash2 className="h-3 w-3" />Delete
+                <Trash2 className="h-3 w-3" />মুছুন
               </button>
             </div>
           )}
@@ -239,15 +243,15 @@ export function NoticesPage() {
     try {
       await apiClient.patch(`/notices/${id}`, { isPublished: publish });
       refresh();
-    } catch { alert('Failed to update notice'); }
+    } catch { alert('নোটিশ আপডেট ব্যর্থ হয়েছে'); }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this notice?')) return;
+    if (!confirm('এই নোটিশটি মুছবেন?')) return;
     try {
       await apiClient.delete(`/notices/${id}`);
       refresh();
-    } catch { alert('Failed to delete notice'); }
+    } catch { alert('নোটিশ মুছতে ব্যর্থ হয়েছে'); }
   };
 
   const selectCls = "h-9 rounded-xl border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
@@ -258,13 +262,13 @@ export function NoticesPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Notices</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Foundation announcements and updates</p>
+          <h1 className="text-2xl font-bold">নোটিশ</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">ফাউন্ডেশনের ঘোষণা ও আপডেট</p>
         </div>
         {isAdmin && (
           <button onClick={() => setShowAdd(true)}
             className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:bg-primary/90 shadow-sm">
-            <Plus className="h-4 w-4" />Create Notice
+            <Plus className="h-4 w-4" />নোটিশ তৈরি
           </button>
         )}
       </div>
@@ -272,22 +276,22 @@ export function NoticesPage() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <select className={selectCls} value={audience} onChange={e => setAudience(e.target.value)}>
-          <option value="">All Audience</option>
-          <option value="ALL">Everyone</option>
-          <option value="MEMBERS">Members</option>
-          <option value="ADMINS">Admins</option>
+          <option value="">সব শ্রোতা</option>
+          <option value="ALL">সবাই</option>
+          <option value="MEMBERS">সদস্য</option>
+          <option value="ADMINS">অ্যাডমিন</option>
         </select>
         <select className={selectCls} value={priority} onChange={e => setPriority(e.target.value)}>
-          <option value="">All Priority</option>
-          <option value="URGENT">Urgent</option>
-          <option value="IMPORTANT">Important</option>
-          <option value="NORMAL">Normal</option>
+          <option value="">সব গুরুত্ব</option>
+          <option value="URGENT">জরুরি</option>
+          <option value="IMPORTANT">গুরুত্বপূর্ণ</option>
+          <option value="NORMAL">সাধারণ</option>
         </select>
         {isAdmin && (
           <select className={selectCls} value={published} onChange={e => setPublished(e.target.value)}>
-            <option value="">All Status</option>
-            <option value="true">Published</option>
-            <option value="false">Draft</option>
+            <option value="">সব অবস্থা</option>
+            <option value="true">প্রকাশিত</option>
+            <option value="false">খসড়া</option>
           </select>
         )}
       </div>
@@ -302,14 +306,14 @@ export function NoticesPage() {
       ) : notices.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Megaphone className="h-12 w-12 text-muted-foreground/30 mb-4" />
-          <p className="font-semibold">No notices yet</p>
+          <p className="font-semibold">এখনো কোনো নোটিশ নেই</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isAdmin ? 'Create the first notice for your members' : 'No announcements at this time'}
+            {isAdmin ? 'সদস্যদের জন্য প্রথম নোটিশ তৈরি করুন' : 'এই মুহূর্তে কোনো ঘোষণা নেই'}
           </p>
           {isAdmin && (
             <button onClick={() => setShowAdd(true)}
               className="mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:bg-primary/90">
-              Create Notice
+              নোটিশ তৈরি
             </button>
           )}
         </div>
