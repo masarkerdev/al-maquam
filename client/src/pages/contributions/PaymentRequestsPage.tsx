@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, XCircle, Clock, CreditCard, Phone, Calendar } from 'lucide-react';
 import { apiClient } from '@/api/client';
-import { cn, formatCurrency, formatDate } from '@/lib/utils';
+import { cn, formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
+import { MONTH_NAMES } from '@/lib/constants';
 
 interface PendingPayment {
   id: string;
@@ -21,9 +22,6 @@ interface PendingPayment {
     phone: string;
   };
 }
-
-const MONTH_NAMES = ['January','February','March','April','May','June',
-  'July','August','September','October','November','December'];
 
 // ── Verify Modal ──────────────────────────────────────────────────────────────
 function VerifyModal({ payment, onClose, onSuccess }: {
@@ -53,7 +51,7 @@ function VerifyModal({ payment, onClose, onSuccess }: {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Failed to verify payment');
+      setError(msg ?? 'পেমেন্ট যাচাই ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 
@@ -63,7 +61,7 @@ function VerifyModal({ payment, onClose, onSuccess }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Verify & Approve Payment</h2>
+          <h2 className="text-lg font-semibold">যাচাই ও অনুমোদন</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
         <div className="p-6 space-y-4">
@@ -74,24 +72,24 @@ function VerifyModal({ payment, onClose, onSuccess }: {
               <span className="text-xs font-mono text-muted-foreground">{payment.member.membershipNo}</span>
             </div>
             <p className="text-sm text-muted-foreground">
-              {MONTH_NAMES[payment.periodMonth-1]} {payment.periodYear}
+              {MONTH_NAMES[payment.periodMonth-1]} {toBengaliDigits(payment.periodYear)}
             </p>
           </div>
 
           {/* Member submitted info */}
           <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
-            <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">⏳ Member Submitted</p>
+            <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">⏳ সদস্য জমা দিয়েছে</p>
             <div className="space-y-1 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Method</span>
+                <span className="text-muted-foreground">মাধ্যম</span>
                 <span className="font-medium">{payment.paymentMethod ?? '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Reference No</span>
+                <span className="text-muted-foreground">রেফারেন্স নম্বর</span>
                 <span className="font-mono font-bold text-amber-800">{payment.referenceNo ?? '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Amount</span>
+                <span className="text-muted-foreground">পরিমাণ</span>
                 <span className="font-bold">{formatCurrency(payment.amountDue - payment.amountPaid)}</span>
               </div>
             </div>
@@ -105,38 +103,38 @@ function VerifyModal({ payment, onClose, onSuccess }: {
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Confirm Amount (BDT)</label>
+            <label className="text-xs font-medium text-muted-foreground">পরিমাণ নিশ্চিত করুন (৳)</label>
             <input type="number" className={inputCls} value={amount}
               onChange={e => setAmount(Number(e.target.value))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Payment Method</label>
+            <label className="text-xs font-medium text-muted-foreground">পেমেন্ট মাধ্যম</label>
             <select className={inputCls} value={method} onChange={e => setMethod(e.target.value)}>
-              <option value="CASH">Cash</option>
-              <option value="BANK">Bank Transfer</option>
-              <option value="MOBILE">Mobile Banking (bKash)</option>
+              <option value="CASH">নগদ</option>
+              <option value="BANK">ব্যাংক ট্রান্সফার</option>
+              <option value="MOBILE">মোবাইল ব্যাংকিং (বিকাশ)</option>
             </select>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Reference No</label>
+            <label className="text-xs font-medium text-muted-foreground">রেফারেন্স নম্বর</label>
             <input className={inputCls} value={refNo} onChange={e => setRefNo(e.target.value)} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Admin Note (optional)</label>
-            <input className={inputCls} placeholder="Verified by..." value={note} onChange={e => setNote(e.target.value)} />
+            <label className="text-xs font-medium text-muted-foreground">অ্যাডমিন নোট (ঐচ্ছিক)</label>
+            <input className={inputCls} placeholder="যাচাই করেছেন..." value={note} onChange={e => setNote(e.target.value)} />
           </div>
 
           <div className="flex gap-3 pt-2">
             <button onClick={onClose}
               className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
-              Cancel
+              বাতিল
             </button>
             <button onClick={handleVerify} disabled={loading}
               className="flex-1 rounded-xl bg-emerald-600 text-white py-2.5 text-sm font-semibold hover:bg-emerald-700 disabled:opacity-60">
-              {loading ? 'Approving…' : '✓ Verify & Approve'}
+              {loading ? 'অনুমোদন হচ্ছে…' : '✓ যাচাই ও অনুমোদন'}
             </button>
           </div>
         </div>
@@ -171,9 +169,9 @@ export function PaymentRequestsPage() {
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold">Payment Requests</h1>
+        <h1 className="text-2xl font-bold">পেমেন্ট অনুরোধ</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Member submitted payments waiting for verification
+          সদস্যদের জমা দেওয়া পেমেন্ট যাচাইয়ের অপেক্ষায়
         </p>
       </div>
 
@@ -182,9 +180,9 @@ export function PaymentRequestsPage() {
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-5 py-4 flex items-center gap-3">
           <Clock className="h-5 w-5 text-amber-600 shrink-0" />
           <div>
-            <p className="font-semibold text-amber-800">{payments.length} payment{payments.length > 1 ? 's' : ''} waiting for review</p>
+            <p className="font-semibold text-amber-800">{toBengaliDigits(payments.length)}টি পেমেন্ট পর্যালোচনার অপেক্ষায়</p>
             <p className="text-sm text-amber-700">
-              Total: {formatCurrency(payments.reduce((s, p) => s + p.amountDue - p.amountPaid, 0))}
+              মোট: {formatCurrency(payments.reduce((s, p) => s + p.amountDue - p.amountPaid, 0))}
             </p>
           </div>
         </div>
@@ -200,8 +198,8 @@ export function PaymentRequestsPage() {
       ) : payments.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <CheckCircle2 className="h-12 w-12 text-emerald-400 mb-4" />
-          <p className="font-semibold text-foreground">No pending payment requests</p>
-          <p className="text-sm text-muted-foreground mt-1">All payments have been verified</p>
+          <p className="font-semibold text-foreground">কোনো অপেক্ষমাণ পেমেন্ট অনুরোধ নেই</p>
+          <p className="text-sm text-muted-foreground mt-1">সব পেমেন্ট যাচাই হয়ে গেছে</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -215,7 +213,7 @@ export function PaymentRequestsPage() {
                     <p className="text-xs font-mono text-muted-foreground">{p.member.membershipNo}</p>
                   </div>
                   <span className="rounded-full bg-amber-100 text-amber-700 px-2.5 py-0.5 text-xs font-semibold">
-                    ⚡ Review Needed
+                    ⚡ পর্যালোচনা প্রয়োজন
                   </span>
                 </div>
 
@@ -223,7 +221,7 @@ export function PaymentRequestsPage() {
                 <div className="grid grid-cols-2 gap-3 text-sm mb-4">
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Calendar className="h-3.5 w-3.5" />
-                    {MONTH_NAMES[p.periodMonth-1]} {p.periodYear}
+                    {MONTH_NAMES[p.periodMonth-1]} {toBengaliDigits(p.periodYear)}
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Phone className="h-3.5 w-3.5" />
@@ -231,7 +229,7 @@ export function PaymentRequestsPage() {
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <CreditCard className="h-3.5 w-3.5" />
-                    {p.paymentMethod ?? 'Unknown'}
+                    {p.paymentMethod ?? 'অজানা'}
                   </div>
                   <div className="text-right">
                     <span className="text-lg font-bold text-primary">
@@ -242,7 +240,7 @@ export function PaymentRequestsPage() {
 
                 {/* Reference */}
                 <div className="rounded-lg bg-slate-50 border px-3 py-2 mb-4">
-                  <p className="text-xs text-muted-foreground mb-0.5">Reference No</p>
+                  <p className="text-xs text-muted-foreground mb-0.5">রেফারেন্স নম্বর</p>
                   <p className="font-mono font-bold text-sm">{p.referenceNo}</p>
                 </div>
 
@@ -257,12 +255,12 @@ export function PaymentRequestsPage() {
                     onClick={() => setSelected(p)}
                     className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 text-white py-2.5 text-sm font-semibold hover:bg-emerald-700 transition-colors"
                   >
-                    <CheckCircle2 className="h-4 w-4" />Verify & Approve
+                    <CheckCircle2 className="h-4 w-4" />যাচাই ও অনুমোদন
                   </button>
                 </div>
 
                 <p className="text-xs text-muted-foreground mt-2 text-right">
-                  Submitted {formatDate(p.updatedAt)}
+                  জমা {formatDate(p.updatedAt)}
                 </p>
               </div>
             </div>

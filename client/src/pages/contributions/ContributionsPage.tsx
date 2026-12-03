@@ -3,7 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, Search } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { generateReceipt } from '@/utils/pdfExport';
-import { cn, formatCurrency, formatDate } from '@/lib/utils';
+import { cn, formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
+import { MONTH_NAMES, statusLabel } from '@/lib/constants';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Contribution {
@@ -25,15 +26,12 @@ interface Contribution {
   };
 }
 
-const MONTH_NAMES = ['January','February','March','April','May','June',
-  'July','August','September','October','November','December'];
-
 // ── Status config ─────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  PAID:    { cls: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2, label: 'Paid' },
-  PARTIAL: { cls: 'bg-amber-100 text-amber-700',     icon: Clock,        label: 'Partial' },
-  PENDING: { cls: 'bg-slate-100 text-slate-600',     icon: Clock,        label: 'Pending' },
-  WAIVED:  { cls: 'bg-purple-100 text-purple-700',   icon: CheckCircle2, label: 'Waived' },
+  PAID:    { cls: 'bg-emerald-100 text-emerald-700', icon: CheckCircle2, label: 'পরিশোধিত' },
+  PARTIAL: { cls: 'bg-amber-100 text-amber-700',     icon: Clock,        label: 'আংশিক' },
+  PENDING: { cls: 'bg-slate-100 text-slate-600',     icon: Clock,        label: 'বাকি' },
+  WAIVED:  { cls: 'bg-purple-100 text-purple-700',   icon: CheckCircle2, label: 'মওকুফ' },
 };
 
 // ── Pay Modal ─────────────────────────────────────────────────────────────────
@@ -65,7 +63,7 @@ function PayModal({ contribution, onClose, onSuccess }: {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Payment failed');
+      setError(msg ?? 'পেমেন্ট ব্যর্থ হয়েছে');
     } finally {
       setLoading(false);
     }
@@ -77,7 +75,7 @@ function PayModal({ contribution, onClose, onSuccess }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Record Payment</h2>
+          <h2 className="text-lg font-semibold">পেমেন্ট রেকর্ড</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
 
@@ -87,10 +85,10 @@ function PayModal({ contribution, onClose, onSuccess }: {
             <p className="font-semibold">{contribution.member.fullName}</p>
             <p className="text-sm text-muted-foreground">{contribution.member.membershipNo}</p>
             <p className="text-sm text-muted-foreground">
-              {MONTH_NAMES[contribution.periodMonth - 1]} {contribution.periodYear}
+              {MONTH_NAMES[contribution.periodMonth - 1]} {toBengaliDigits(contribution.periodYear)}
             </p>
             <div className="flex justify-between text-sm pt-1">
-              <span className="text-muted-foreground">Remaining</span>
+              <span className="text-muted-foreground">বাকি</span>
               <span className="font-bold text-amber-700">{formatCurrency(remaining)}</span>
             </div>
           </div>
@@ -100,41 +98,41 @@ function PayModal({ contribution, onClose, onSuccess }: {
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Amount (BDT) *</label>
+            <label className="text-xs font-medium text-muted-foreground">পরিমাণ (৳) *</label>
             <input className={inputCls} type="number" min="1" max={remaining}
               value={amount} onChange={e => setAmount(Number(e.target.value))} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Payment Method</label>
+            <label className="text-xs font-medium text-muted-foreground">পেমেন্ট মাধ্যম</label>
             <select className={inputCls} value={method} onChange={e => setMethod(e.target.value)}>
-              <option value="CASH">Cash</option>
-              <option value="BANK">Bank Transfer</option>
-              <option value="MOBILE">Mobile Banking</option>
-              <option value="OTHER">Other</option>
+              <option value="CASH">নগদ</option>
+              <option value="BANK">ব্যাংক ট্রান্সফার</option>
+              <option value="MOBILE">মোবাইল ব্যাংকিং</option>
+              <option value="OTHER">অন্যান্য</option>
             </select>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Reference No</label>
-            <input className={inputCls} placeholder="Optional"
+            <label className="text-xs font-medium text-muted-foreground">রেফারেন্স নম্বর</label>
+            <input className={inputCls} placeholder="ঐচ্ছিক"
               value={refNo} onChange={e => setRefNo(e.target.value)} />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Note</label>
-            <input className={inputCls} placeholder="Optional"
+            <label className="text-xs font-medium text-muted-foreground">নোট</label>
+            <input className={inputCls} placeholder="ঐচ্ছিক"
               value={note} onChange={e => setNote(e.target.value)} />
           </div>
 
           <div className="flex gap-3 pt-2">
             <button onClick={onClose}
               className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted transition-colors">
-              Cancel
+              বাতিল
             </button>
             <button onClick={handlePay} disabled={loading || amount <= 0}
               className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors">
-              {loading ? 'Processing…' : `Pay ${formatCurrency(amount)}`}
+              {loading ? 'প্রসেস হচ্ছে…' : `${formatCurrency(amount)} দিন`}
             </button>
           </div>
         </div>
@@ -177,7 +175,7 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setError(msg ?? 'Generation failed');
+      setError(msg ?? 'তৈরি ব্যর্থ হয়েছে');
     } finally {
       setLoading(false);
     }
@@ -189,12 +187,12 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl animate-fade-in">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Generate Contributions</h2>
+          <h2 className="text-lg font-semibold">চাঁদা তৈরি করুন</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
         <div className="p-6 space-y-4">
           <p className="text-sm text-muted-foreground">
-            Creates a {formatCurrency(amount || 0)} contribution for every active member for the selected month.
+            প্রতি সক্রিয় সদস্যের জন্য নির্বাচিত মাসে {formatCurrency(amount || 0)} চাঁদা তৈরি হবে।
           </p>
 
           {error && (
@@ -204,26 +202,26 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
           {result ? (
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center space-y-1">
               <CheckCircle2 className="h-8 w-8 text-emerald-600 mx-auto mb-2" />
-              <p className="font-semibold text-emerald-800">Generated!</p>
+              <p className="font-semibold text-emerald-800">তৈরি হয়েছে!</p>
               <p className="text-sm text-emerald-700">
-                {result.created} created · {result.skipped} already existed
-                {result.rate ? ` · ${formatCurrency(result.rate)} each` : ''}
+                {toBengaliDigits(result.created)}টি তৈরি · {toBengaliDigits(result.skipped)}টি আগে থেকেই ছিল
+                {result.rate ? ` · প্রতিজন ${formatCurrency(result.rate)}` : ''}
               </p>
               <button onClick={onClose} className="mt-3 w-full rounded-lg bg-emerald-600 text-white py-2 text-sm font-semibold hover:bg-emerald-700">
-                Done
+                সম্পন্ন
               </button>
             </div>
           ) : (
             <>
               <div className="flex gap-3">
                 <div className="flex-1 space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">Year</label>
+                  <label className="text-xs font-medium text-muted-foreground">বছর</label>
                   <select className={selectCls + ' w-full'} value={year} onChange={e => setYear(Number(e.target.value))}>
-                    {[now.getFullYear(), now.getFullYear() - 1].map(y => <option key={y}>{y}</option>)}
+                    {[now.getFullYear(), now.getFullYear() - 1].map(y => <option key={y} value={y}>{toBengaliDigits(y)}</option>)}
                   </select>
                 </div>
                 <div className="flex-1 space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">Month</label>
+                  <label className="text-xs font-medium text-muted-foreground">মাস</label>
                   <select className={selectCls + ' w-full'} value={month} onChange={e => setMonth(Number(e.target.value))}>
                     {MONTH_NAMES.map((n, i) => <option key={i+1} value={i+1}>{n}</option>)}
                   </select>
@@ -232,7 +230,7 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
 
               {/* Custom amount per member */}
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Amount per member (BDT)</label>
+                <label className="text-xs font-medium text-muted-foreground">প্রতি সদস্যের পরিমাণ (৳)</label>
                 <input
                   type="number"
                   min="1"
@@ -242,17 +240,17 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
                   onChange={e => { setAmount(Number(e.target.value)); setAmountTouched(true); }}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Default comes from Settings — change it for a special month (e.g. ৳15,500).
+                  ডিফল্ট আসে সেটিংস থেকে — বিশেষ মাসের জন্য বদলান (যেমন ৳১৫,৫০০)।
                 </p>
               </div>
 
               <div className="flex gap-3">
                 <button onClick={onClose} className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">
-                  Cancel
+                  বাতিল
                 </button>
                 <button onClick={handleGenerate} disabled={loading || amount <= 0}
                   className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
-                  {loading ? 'Generating…' : 'Generate'}
+                  {loading ? 'তৈরি হচ্ছে…' : 'তৈরি করুন'}
                 </button>
               </div>
             </>
@@ -275,19 +273,19 @@ function PaymentDetailModal({ contribution, onClose, onPay }: {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in">
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <h2 className="text-lg font-semibold">Contribution Details</h2>
+          <h2 className="text-lg font-semibold">চাঁদার বিস্তারিত</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
         <div className="p-6 space-y-4">
           <div className="space-y-2 rounded-xl bg-muted/30 p-4">
             {[
-              { label: 'Member',   value: contribution.member.fullName },
-              { label: 'Period',   value: `${MONTH_NAMES[contribution.periodMonth-1]} ${contribution.periodYear}` },
-              { label: 'Due',      value: formatCurrency(contribution.amountDue) },
-              { label: 'Paid',     value: formatCurrency(contribution.amountPaid) },
-              { label: 'Status',   value: contribution.status },
-              { label: 'Method',   value: contribution.paymentMethod || '—' },
-              { label: 'Ref No',   value: contribution.referenceNo || '—' },
+              { label: 'সদস্য',      value: contribution.member.fullName },
+              { label: 'মাস',        value: `${MONTH_NAMES[contribution.periodMonth-1]} ${toBengaliDigits(contribution.periodYear)}` },
+              { label: 'বকেয়া',     value: formatCurrency(contribution.amountDue) },
+              { label: 'পরিশোধিত',  value: formatCurrency(contribution.amountPaid) },
+              { label: 'অবস্থা',     value: statusLabel(contribution.status) },
+              { label: 'মাধ্যম',     value: contribution.paymentMethod || '—' },
+              { label: 'রেফারেন্স',  value: contribution.referenceNo || '—' },
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between text-sm">
                 <span className="text-muted-foreground">{label}</span>
@@ -305,7 +303,7 @@ function PaymentDetailModal({ contribution, onClose, onPay }: {
                 : 'bg-muted/30 border-border text-foreground'
             )}>
               <p className="font-semibold mb-1 text-xs uppercase tracking-wide">
-                {isPending ? '⏳ Payment Submitted by Member' : 'Note'}
+                {isPending ? '⏳ সদস্য পেমেন্ট জমা দিয়েছে' : 'নোট'}
               </p>
               <p className="leading-relaxed">{contribution.note}</p>
             </div>
@@ -314,12 +312,12 @@ function PaymentDetailModal({ contribution, onClose, onPay }: {
           <div className="flex gap-3">
             <button onClick={onClose}
               className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
-              Close
+              বন্ধ
             </button>
             {(contribution.status === 'PENDING' || contribution.status === 'PARTIAL') && (
               <button onClick={() => { onClose(); onPay(); }}
                 className="flex-1 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90">
-                ✓ Verify & Pay
+                ✓ যাচাই ও পেমেন্ট
               </button>
             )}
           </div>
@@ -372,16 +370,16 @@ export function ContributionsPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Contributions</h1>
+          <h1 className="text-2xl font-bold text-foreground">চাঁদা</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {MONTH_NAMES[month-1]} {year} · Monthly rate: ৳5,000
+            {MONTH_NAMES[month-1]} {toBengaliDigits(year)}
           </p>
         </div>
         <div className="flex gap-2">
           <button onClick={() => setShowGen(true)}
             className="flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold hover:bg-primary/90 shadow-sm">
             <RefreshCw className="h-4 w-4" />
-            Generate
+            তৈরি করুন
           </button>
         </div>
       </div>
@@ -390,16 +388,16 @@ export function ContributionsPage() {
       {contributions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {[
-            { label: 'Paid',    count: paid,    cls: 'bg-emerald-100 text-emerald-700' },
-            { label: 'Partial', count: partial, cls: 'bg-amber-100 text-amber-700' },
-            { label: 'Pending', count: pending, cls: 'bg-slate-100 text-slate-600' },
+            { label: 'পরিশোধিত', count: paid,    cls: 'bg-emerald-100 text-emerald-700' },
+            { label: 'আংশিক',    count: partial, cls: 'bg-amber-100 text-amber-700' },
+            { label: 'বাকি',     count: pending, cls: 'bg-slate-100 text-slate-600' },
           ].map(p => (
             <span key={p.label} className={cn('rounded-full px-3 py-1 text-xs font-semibold', p.cls)}>
-              {p.label}: {p.count}
+              {p.label}: {toBengaliDigits(p.count)}
             </span>
           ))}
           <span className="ml-auto text-xs text-muted-foreground italic">
-            💡 Members can submit payments from their dashboard
+            💡 সদস্যরা নিজেদের ড্যাশবোর্ড থেকে পেমেন্ট জমা দিতে পারে
           </span>
         </div>
       )}
@@ -407,17 +405,17 @@ export function ContributionsPage() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <select className={selectCls} value={year} onChange={e => { setYear(Number(e.target.value)); setPage(1); }}>
-          {[now.getFullYear(), now.getFullYear()-1, now.getFullYear()-2].map(y => <option key={y}>{y}</option>)}
+          {[now.getFullYear(), now.getFullYear()-1, now.getFullYear()-2].map(y => <option key={y} value={y}>{toBengaliDigits(y)}</option>)}
         </select>
         <select className={selectCls} value={month} onChange={e => { setMonth(Number(e.target.value)); setPage(1); }}>
           {MONTH_NAMES.map((n,i) => <option key={i+1} value={i+1}>{n}</option>)}
         </select>
         <select className={selectCls} value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
-          <option value="">All Status</option>
-          <option value="PAID">Paid</option>
-          <option value="PARTIAL">Partial</option>
-          <option value="PENDING">Pending</option>
-          <option value="WAIVED">Waived</option>
+          <option value="">সব অবস্থা</option>
+          <option value="PAID">পরিশোধিত</option>
+          <option value="PARTIAL">আংশিক</option>
+          <option value="PENDING">বাকি</option>
+          <option value="WAIVED">মওকুফ</option>
         </select>
       </div>
 
@@ -431,13 +429,13 @@ export function ContributionsPage() {
       ) : contributions.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <CreditCard className="h-12 w-12 text-muted-foreground/30 mb-4" />
-          <p className="font-semibold">No contributions found</p>
+          <p className="font-semibold">কোনো চাঁদা পাওয়া যায়নি</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Click "Generate" to create contributions for {MONTH_NAMES[month-1]} {year}
+            {MONTH_NAMES[month-1]} {toBengaliDigits(year)} এর জন্য চাঁদা তৈরি করতে "তৈরি করুন" চাপুন
           </p>
           <button onClick={() => setShowGen(true)}
             className="mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:bg-primary/90">
-            Generate Now
+            এখন তৈরি করুন
           </button>
         </div>
       ) : (
@@ -446,12 +444,12 @@ export function ContributionsPage() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Member</th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">Period</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Due</th>
-                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">Paid</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Status</th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">Action</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">সদস্য</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide">মাস</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">বকেয়া</th>
+                  <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide">পরিশোধিত</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">অবস্থা</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -465,7 +463,7 @@ export function ContributionsPage() {
                         <p className="text-xs text-muted-foreground font-mono">{c.member.membershipNo}</p>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
-                        {MONTH_NAMES[c.periodMonth-1]} {c.periodYear}
+                        {MONTH_NAMES[c.periodMonth-1]} {toBengaliDigits(c.periodYear)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums font-medium">
                         {formatCurrency(c.amountDue)}
@@ -484,7 +482,7 @@ export function ContributionsPage() {
                         {(c.status === 'PENDING' || c.status === 'PARTIAL') && (
                           <button onClick={(e) => { e.stopPropagation(); setPayItem(c); }}
                             className="rounded-lg bg-primary/10 text-primary px-3 py-1 text-xs font-semibold hover:bg-primary/20 transition-colors">
-                            Pay
+                            দিন
                           </button>
                         )}
                         {c.status === 'PAID' && c.paidAt && (
@@ -502,10 +500,10 @@ export function ContributionsPage() {
           {meta && meta.totalPages > 1 && (
             <div className="flex items-center justify-center gap-2">
               <button disabled={page===1} onClick={()=>setPage(p=>p-1)}
-                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted">← Prev</button>
-              <span className="text-sm text-muted-foreground">Page {meta.page} of {meta.totalPages}</span>
+                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted">← আগে</button>
+              <span className="text-sm text-muted-foreground">পৃষ্ঠা {toBengaliDigits(meta.page)} / {toBengaliDigits(meta.totalPages)}</span>
               <button disabled={page===meta.totalPages} onClick={()=>setPage(p=>p+1)}
-                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted">Next →</button>
+                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40 hover:bg-muted">পরে →</button>
             </div>
           )}
         </>
