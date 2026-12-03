@@ -6,13 +6,13 @@ import { z } from 'zod';
 import { Eye, EyeOff, LogIn, Loader2, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/auth.store';
 import { APP_NAME } from '@/lib/constants';
-import { cn } from '@/lib/utils';
+import { cn, toBengaliDigits } from '@/lib/utils';
 
 // ── Validation schema ─────────────────────────────────────────────────────────
 
 const loginSchema = z.object({
-  email:    z.string().email('Enter a valid email address'),
-  password: z.string().min(1, 'Password is required'),
+  email:    z.string().email('সঠিক ইমেইল ঠিকানা দিন'),
+  password: z.string().min(1, 'পাসওয়ার্ড দিন'),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -46,7 +46,7 @@ export function LoginPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setServerError(msg ?? 'Login failed. Please check your credentials.');
+      setServerError(msg ?? 'লগইন ব্যর্থ হয়েছে। আপনার ইমেইল ও পাসওয়ার্ড যাচাই করুন।');
     }
   };
 
@@ -61,28 +61,28 @@ export function LoginPage() {
             AMF
           </div>
           <span className="text-lg font-semibold text-white tracking-tight">
-            Al Maqam Foundation
+            আল মাকাম ফাউন্ডেশন
           </span>
         </div>
 
         {/* Hero text */}
         <div className="space-y-4">
           <h1 className="text-4xl font-bold text-white leading-tight">
-            Manage your foundation
+            আপনার ফাউন্ডেশন পরিচালনা করুন
             <br />
-            <span className="text-brand">with confidence.</span>
+            <span className="text-brand">আস্থার সাথে।</span>
           </h1>
           <p className="text-base text-slate-400 max-w-sm leading-relaxed">
-            A complete management system for members, contributions, expenses,
-            and community operations — built for {APP_NAME}.
+            সদস্য, চাঁদা, খরচ ও কমিউনিটি পরিচালনার একটি সম্পূর্ণ ব্যবস্থাপনা সিস্টেম —
+            {APP_NAME} এর জন্য তৈরি।
           </p>
 
           {/* Stats row */}
           <div className="grid grid-cols-3 gap-4 pt-4">
             {[
-              { label: 'Members',      value: '100+' },
-              { label: 'Modules',      value: '10'   },
-              { label: 'Uptime',       value: '99.9%'},
+              { label: 'সদস্য',   value: '১০০+' },
+              { label: 'মডিউল',   value: '১০'   },
+              { label: 'আপটাইম',  value: '৯৯.৯%'},
             ].map((s) => (
               <div key={s.label} className="rounded-lg bg-white/5 p-3 border border-white/10">
                 <p className="text-xl font-bold text-brand">{s.value}</p>
@@ -94,7 +94,7 @@ export function LoginPage() {
 
         {/* Footer note */}
         <p className="text-xs text-slate-600">
-          © {new Date().getFullYear()} Al Maqam Foundation. All rights reserved.
+          © {toBengaliDigits(new Date().getFullYear())} আল মাকাম ফাউন্ডেশন। সর্বস্বত্ব সংরক্ষিত।
         </p>
       </div>
 
@@ -107,14 +107,14 @@ export function LoginPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-sm">
               AMF
             </div>
-            <span className="font-semibold text-foreground">Al Maqam Foundation</span>
+            <span className="font-semibold text-foreground">আল মাকাম ফাউন্ডেশন</span>
           </div>
 
           {/* Heading */}
           <div>
-            <h2 className="text-2xl font-bold text-foreground">Sign in</h2>
+            <h2 className="text-2xl font-bold text-foreground">লগইন</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Enter your credentials to access the system.
+              সিস্টেমে প্রবেশ করতে আপনার তথ্য দিন।
             </p>
           </div>
 
@@ -132,7 +132,7 @@ export function LoginPage() {
             {/* Email */}
             <div className="space-y-1.5">
               <label htmlFor="email" className="text-sm font-medium text-foreground">
-                Email address
+                ইমেইল ঠিকানা
               </label>
               <input
                 id="email"
@@ -158,13 +158,13 @@ export function LoginPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label htmlFor="password" className="text-sm font-medium text-foreground">
-                  Password
+                  পাসওয়ার্ড
                 </label>
                 <Link
                   to="/forgot-password"
                   className="text-xs font-medium text-primary hover:underline"
                 >
-                  Forgot password?
+                  পাসওয়ার্ড ভুলে গেছেন?
                 </Link>
               </div>
               <div className="relative">
@@ -209,25 +209,25 @@ export function LoginPage() {
               )}
             >
               {isSubmitting ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> Signing in…</>
+                <><Loader2 className="h-4 w-4 animate-spin" /> লগইন হচ্ছে…</>
               ) : (
-                <><LogIn className="h-4 w-4" /> Sign in</>
+                <><LogIn className="h-4 w-4" /> লগইন</>
               )}
             </button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
-            New member?{' '}
+            নতুন সদস্য?{' '}
             <Link to="/register" className="font-medium text-primary hover:underline">
-              Create account
+              অ্যাকাউন্ট তৈরি করুন
             </Link>
           </p>
 
           {/* Demo credentials hint (remove in production) */}
           <div className="rounded-lg border border-dashed border-border bg-muted/40 p-4 text-xs text-muted-foreground space-y-1">
-            <p className="font-medium text-foreground">Demo credentials</p>
-            <p>Admin: <code className="font-mono">admin@almaqam.org</code> / <code className="font-mono">Admin@123</code></p>
-            <p>Member: <code className="font-mono">member@almaqam.org</code> / <code className="font-mono">Member@123</code></p>
+            <p className="font-medium text-foreground">ডেমো লগইন</p>
+            <p>অ্যাডমিন: <code className="font-mono">admin@almaqam.org</code> / <code className="font-mono">Admin@123</code></p>
+            <p>সদস্য: <code className="font-mono">member@almaqam.org</code> / <code className="font-mono">Member@123</code></p>
           </div>
         </div>
       </div>

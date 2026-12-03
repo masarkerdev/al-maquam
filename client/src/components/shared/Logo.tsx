@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { APP_NAME, APP_SHORT } from '@/lib/constants';
+import { APP_SHORT } from '@/lib/constants';
 
 interface LogoProps {
   collapsed?: boolean;
@@ -17,10 +17,10 @@ export function Logo({ collapsed, className }: LogoProps) {
       {!collapsed && (
         <div className="flex flex-col leading-none">
           <span className="text-sm font-semibold text-sidebar-text-active">
-            Al Maqam
+            আল মাকাম
           </span>
-          <span className="text-[11px] text-sidebar-text tracking-wide uppercase">
-            Foundation
+          <span className="text-[11px] text-sidebar-text tracking-wide">
+            ফাউন্ডেশন
           </span>
         </div>
       )}
