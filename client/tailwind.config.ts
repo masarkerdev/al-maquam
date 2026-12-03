@@ -12,8 +12,8 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui'],
-        mono: ['"IBM Plex Mono"', 'ui-monospace'],
+        sans: ['"Hind Siliguri"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
       colors: {
         // shadcn CSS variable tokens

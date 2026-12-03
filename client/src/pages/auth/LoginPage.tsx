@@ -1,18 +1,18 @@
-import { useState } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Eye, EyeOff, LogIn, Loader2, AlertCircle } from 'lucide-react';
-import { useAuthStore } from '@/store/auth.store';
-import { APP_NAME } from '@/lib/constants';
-import { cn, toBengaliDigits } from '@/lib/utils';
+import { useState } from "react";
+import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Eye, EyeOff, LogIn, Loader2, AlertCircle } from "lucide-react";
+import { useAuthStore } from "@/store/auth.store";
+import { APP_NAME } from "@/lib/constants";
+import { cn, toBengaliDigits } from "@/lib/utils";
 
 // ── Validation schema ─────────────────────────────────────────────────────────
 
 const loginSchema = z.object({
-  email:    z.string().email('সঠিক ইমেইল ঠিকানা দিন'),
-  password: z.string().min(1, 'পাসওয়ার্ড দিন'),
+  email: z.string().email("সঠিক ইমেইল ঠিকানা দিন"),
+  password: z.string().min(1, "পাসওয়ার্ড দিন"),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -20,14 +20,15 @@ type LoginForm = z.infer<typeof loginSchema>;
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export function LoginPage() {
-  const navigate  = useNavigate();
-  const location  = useLocation();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuthStore();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [serverError,  setServerError]  = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const from = (location.state as { from?: Location })?.from?.pathname ?? '/dashboard';
+  const from =
+    (location.state as { from?: Location })?.from?.pathname ?? "/dashboard";
 
   const {
     register,
@@ -35,7 +36,7 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = async (data: LoginForm) => {
@@ -44,15 +45,17 @@ export function LoginPage() {
       await login(data.email, data.password);
       navigate(from, { replace: true });
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
-        ?.response?.data?.error?.message;
-      setServerError(msg ?? 'লগইন ব্যর্থ হয়েছে। আপনার ইমেইল ও পাসওয়ার্ড যাচাই করুন।');
+      const msg = (
+        err as { response?: { data?: { error?: { message?: string } } } }
+      )?.response?.data?.error?.message;
+      setServerError(
+        msg ?? "লগইন ব্যর্থ হয়েছে। আপনার ইমেইল ও পাসওয়ার্ড যাচাই করুন।",
+      );
     }
   };
 
   return (
     <div className="flex min-h-screen">
-
       {/* ── Left panel: brand ─────────────────────────────────────────── */}
       <div className="auth-pattern hidden lg:flex lg:w-5/12 xl:w-1/2 flex-col justify-between p-10">
         {/* Logo */}
@@ -73,18 +76,21 @@ export function LoginPage() {
             <span className="text-brand">আস্থার সাথে।</span>
           </h1>
           <p className="text-base text-slate-400 max-w-sm leading-relaxed">
-            সদস্য, চাঁদা, খরচ ও কমিউনিটি পরিচালনার একটি সম্পূর্ণ ব্যবস্থাপনা সিস্টেম —
-            {APP_NAME} এর জন্য তৈরি।
+            সদস্য, চাঁদা, খরচ ও কমিউনিটি পরিচালনার একটি সম্পূর্ণ ব্যবস্থাপনা
+            সিস্টেম —{APP_NAME} এর জন্য তৈরি।
           </p>
 
           {/* Stats row */}
           <div className="grid grid-cols-3 gap-4 pt-4">
             {[
-              { label: 'সদস্য',   value: '১০০+' },
-              { label: 'মডিউল',   value: '১০'   },
-              { label: 'আপটাইম',  value: '৯৯.৯%'},
+              { label: "সদস্য", value: "১০০+" },
+              { label: "মডিউল", value: "১০" },
+              { label: "আপটাইম", value: "৯৯.৯%" },
             ].map((s) => (
-              <div key={s.label} className="rounded-lg bg-white/5 p-3 border border-white/10">
+              <div
+                key={s.label}
+                className="rounded-lg bg-white/5 p-3 border border-white/10"
+              >
                 <p className="text-xl font-bold text-brand">{s.value}</p>
                 <p className="text-xs text-slate-400 mt-0.5">{s.label}</p>
               </div>
@@ -94,20 +100,22 @@ export function LoginPage() {
 
         {/* Footer note */}
         <p className="text-xs text-slate-600">
-          © {toBengaliDigits(new Date().getFullYear())} আল মাকাম ফাউন্ডেশন। সর্বস্বত্ব সংরক্ষিত।
+          © {toBengaliDigits(new Date().getFullYear())} আল মাকাম ফাউন্ডেশন।
+          সর্বস্বত্ব সংরক্ষিত।
         </p>
       </div>
 
       {/* ── Right panel: form ─────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col items-center justify-center bg-background p-6 md:p-12">
         <div className="w-full max-w-[380px] space-y-8 animate-fade-in">
-
           {/* Mobile logo */}
           <div className="flex items-center gap-3 lg:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-sm">
               AMF
             </div>
-            <span className="font-semibold text-foreground">আল মাকাম ফাউন্ডেশন</span>
+            <span className="font-semibold text-foreground">
+              আল মাকাম ফাউন্ডেশন
+            </span>
           </div>
 
           {/* Heading */}
@@ -127,11 +135,17 @@ export function LoginPage() {
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-5"
+            noValidate
+          >
             {/* Email */}
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-sm font-medium text-foreground">
+              <label
+                htmlFor="email"
+                className="text-sm font-medium text-foreground"
+              >
                 ইমেইল ঠিকানা
               </label>
               <input
@@ -139,25 +153,32 @@ export function LoginPage() {
                 type="email"
                 autoComplete="email"
                 placeholder="you@almaqam.org"
-                {...register('email')}
+                {...register("email")}
                 className={cn(
-                  'flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm',
-                  'placeholder:text-muted-foreground',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1',
-                  'disabled:cursor-not-allowed disabled:opacity-50',
-                  'transition-colors',
-                  errors.email ? 'border-destructive focus:ring-destructive' : 'border-input',
+                  "flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm",
+                  "placeholder:text-muted-foreground",
+                  "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+                  "disabled:cursor-not-allowed disabled:opacity-50",
+                  "transition-colors",
+                  errors.email
+                    ? "border-destructive focus:ring-destructive"
+                    : "border-input",
                 )}
               />
               {errors.email && (
-                <p className="text-xs text-destructive">{errors.email.message}</p>
+                <p className="text-xs text-destructive">
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
             {/* Password */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-sm font-medium text-foreground">
+                <label
+                  htmlFor="password"
+                  className="text-sm font-medium text-foreground"
+                >
                   পাসওয়ার্ড
                 </label>
                 <Link
@@ -170,16 +191,18 @@ export function LoginPage() {
               <div className="relative">
                 <input
                   id="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  {...register('password')}
+                  {...register("password")}
                   className={cn(
-                    'flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm pr-10',
-                    'placeholder:text-muted-foreground',
-                    'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1',
-                    'disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
-                    errors.password ? 'border-destructive focus:ring-destructive' : 'border-input',
+                    "flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm pr-10",
+                    "placeholder:text-muted-foreground",
+                    "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+                    "disabled:cursor-not-allowed disabled:opacity-50 transition-colors",
+                    errors.password
+                      ? "border-destructive focus:ring-destructive"
+                      : "border-input",
                   )}
                 />
                 <button
@@ -188,11 +211,17 @@ export function LoginPage() {
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   tabIndex={-1}
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
                 </button>
               </div>
               {errors.password && (
-                <p className="text-xs text-destructive">{errors.password.message}</p>
+                <p className="text-xs text-destructive">
+                  {errors.password.message}
+                </p>
               )}
             </div>
 
@@ -201,24 +230,31 @@ export function LoginPage() {
               type="submit"
               disabled={isSubmitting}
               className={cn(
-                'flex h-10 w-full items-center justify-center gap-2 rounded-md',
-                'bg-primary text-primary-foreground text-sm font-semibold',
-                'hover:bg-primary/90 active:scale-[0.98]',
-                'transition-all duration-150',
-                'disabled:cursor-not-allowed disabled:opacity-60',
+                "flex h-10 w-full items-center justify-center gap-2 rounded-md",
+                "bg-primary text-primary-foreground text-sm font-semibold",
+                "hover:bg-primary/90 active:scale-[0.98]",
+                "transition-all duration-150",
+                "disabled:cursor-not-allowed disabled:opacity-60",
               )}
             >
               {isSubmitting ? (
-                <><Loader2 className="h-4 w-4 animate-spin" /> লগইন হচ্ছে…</>
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> লগইন হচ্ছে…
+                </>
               ) : (
-                <><LogIn className="h-4 w-4" /> লগইন</>
+                <>
+                  <LogIn className="h-4 w-4" /> লগইন
+                </>
               )}
             </button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
-            নতুন সদস্য?{' '}
-            <Link to="/register" className="font-medium text-primary hover:underline">
+            নতুন সদস্য?{" "}
+            <Link
+              to="/register"
+              className="font-medium text-primary hover:underline"
+            >
               অ্যাকাউন্ট তৈরি করুন
             </Link>
           </p>
@@ -226,8 +262,14 @@ export function LoginPage() {
           {/* Demo credentials hint (remove in production) */}
           <div className="rounded-lg border border-dashed border-border bg-muted/40 p-4 text-xs text-muted-foreground space-y-1">
             <p className="font-medium text-foreground">ডেমো লগইন</p>
-            <p>অ্যাডমিন: <code className="font-mono">admin@almaqam.org</code> / <code className="font-mono">Admin@123</code></p>
-            <p>সদস্য: <code className="font-mono">member@almaqam.org</code> / <code className="font-mono">Member@123</code></p>
+            <p>
+              অ্যাডমিন: <code className="font-mono">admin@almaqam.org</code> /{" "}
+              <code className="font-mono">Admin@123</code>
+            </p>
+            <p>
+              সদস্য: <code className="font-mono">member@almaqam.org</code> /{" "}
+              <code className="font-mono">Member@123</code>
+            </p>
           </div>
         </div>
       </div>
