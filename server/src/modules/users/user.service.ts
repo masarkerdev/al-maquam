@@ -53,6 +53,17 @@ export const userService = {
     return prisma.user.update({ where: { id }, data, select: safeSelect });
   },
 
+  /** SUPER_ADMIN sets a new password for any account (e.g. a member who forgot theirs). */
+  async resetPassword(id: string, newPassword: string) {
+    const user = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!user) throw AppError.notFound('User not found');
+    return prisma.user.update({
+      where: { id },
+      data: { passwordHash: await hashPassword(newPassword) },
+      select: safeSelect,
+    });
+  },
+
   async deactivate(id: string) {
     // Soft-disable rather than hard delete to preserve audit trails
     return prisma.user.update({ where: { id }, data: { isActive: false }, select: safeSelect });

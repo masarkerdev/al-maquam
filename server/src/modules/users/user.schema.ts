@@ -18,6 +18,13 @@ export const updateUserSchema = z.object({
   }),
 });
 
+export const resetPasswordSchema = z.object({
+  params: z.object({ id: z.string().uuid() }),
+  body: z.object({
+    newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+  }),
+});
+
 export const userIdSchema = z.object({
   params: z.object({ id: z.string().uuid() }),
 });
