@@ -137,6 +137,8 @@ export interface MemberContribution {
   id:            string;
   periodYear:    number;
   periodMonth:   number;
+  type?:         "MONTHLY" | "SPECIAL";
+  title?:        string;
   amountDue:     number;
   amountPaid:    number;
   status:        ContributionStatus;

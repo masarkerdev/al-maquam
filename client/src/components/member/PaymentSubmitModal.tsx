@@ -1,9 +1,9 @@
 /**
- * Member নিজে payment submit করার modal।
+ * Member নিজে payment submit করার modal (মাসিক চাঁদা ও বিশেষ সংগ্রহ — দুটোই)।
  * Admin পরে verify করে approve করবে।
  */
 import { useState } from 'react';
-import { Banknote, Smartphone, Building2, CheckCircle2, Copy } from 'lucide-react';
+import { Smartphone, Building2, CheckCircle2, Copy, Gift } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { formatCurrency } from '@/lib/utils';
 import { MONTH_NAMES } from '@/lib/constants';
@@ -65,7 +65,10 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
 
-  const period = `${MONTH_NAMES[contribution.periodMonth - 1]} ${contribution.periodYear}`;
+  const isSpecial = contribution.type === 'SPECIAL';
+  const period = isSpecial && contribution.title
+    ? contribution.title
+    : `${MONTH_NAMES[contribution.periodMonth - 1]} ${contribution.periodYear}`;
   const remaining = contribution.amountDue - contribution.amountPaid;
 
   const handleSubmit = async () => {
@@ -100,7 +103,14 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
         {/* Header */}
         <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
           <div>
-            <h2 className="text-lg font-semibold">পেমেন্ট জমা দিন</h2>
+            <h2 className="text-lg font-semibold flex items-center gap-1.5">
+              পেমেন্ট জমা দিন
+              {isSpecial && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">
+                  <Gift className="h-3 w-3" />বিশেষ
+                </span>
+              )}
+            </h2>
             <p className="text-xs text-muted-foreground mt-0.5">{period} · {formatCurrency(remaining)} বকেয়া</p>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
@@ -249,7 +259,7 @@ export function PaymentSubmitModal({ contribution, onClose, onSuccess }: Props) 
               {/* Summary */}
               <div className="rounded-xl bg-muted/40 p-4 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">মাস</span>
+                  <span className="text-muted-foreground">{isSpecial ? 'সংগ্রহ' : 'মাস'}</span>
                   <span className="font-medium">{period}</span>
                 </div>
                 <div className="flex justify-between">

@@ -1,9 +1,9 @@
 /**
- * Due Contributions — PENDING and PARTIAL rows.
- * Shows period, amount owed, amount paid so far, outstanding balance, and status badge.
+ * Due Contributions — PENDING and PARTIAL rows (monthly + special collections).
+ * Shows period/collection name, amount owed, amount paid so far, outstanding, status.
  */
 import { useState } from 'react';
-import { AlertCircle, Clock, AlertTriangle, CreditCard } from 'lucide-react';
+import { AlertCircle, Clock, AlertTriangle, CreditCard, Gift } from 'lucide-react';
 import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
 import { MONTH_NAMES } from '@/lib/constants';
 import type { MemberContribution } from '@/types/dashboard.types';
@@ -13,6 +13,12 @@ import { PaymentSubmitModal } from './PaymentSubmitModal';
 
 function periodLabel(year: number, month: number) {
   return `${MONTH_NAMES[month - 1]} ${toBengaliDigits(year)}`;
+}
+
+/** Special collections show their title; monthly rows show the month/year. */
+function itemLabel(c: MemberContribution) {
+  if (c.type === 'SPECIAL' && c.title) return c.title;
+  return periodLabel(c.periodYear, c.periodMonth);
 }
 
 const STATUS_CONFIG = {
@@ -37,21 +43,29 @@ const STATUS_CONFIG = {
 function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => void }) {
   const cfg        = STATUS_CONFIG[c.status as keyof typeof STATUS_CONFIG] ?? STATUS_CONFIG.PENDING;
   const Icon       = cfg.icon;
+  const isSpecial  = c.type === 'SPECIAL';
   const outstanding = c.amountDue - c.amountPaid;
   const paidPct    = c.amountDue > 0 ? (c.amountPaid / c.amountDue) * 100 : 0;
 
   return (
     <div className={cn(
       'grid grid-cols-[1fr_auto] gap-4 rounded-xl border px-4 py-4 transition-colors',
-      cfg.row,
+      isSpecial ? 'bg-primary/5 border-primary/20' : cfg.row,
     )}>
       <div className="space-y-2 min-w-0">
-        {/* Period + status */}
+        {/* Label + status */}
         <div className="flex items-center gap-2 flex-wrap">
-          <Icon className={cn('h-3.5 w-3.5 shrink-0', cfg.iconCls)} />
-          <span className="font-semibold text-sm text-foreground">
-            {periodLabel(c.periodYear, c.periodMonth)}
+          {isSpecial
+            ? <Gift className="h-3.5 w-3.5 shrink-0 text-primary" />
+            : <Icon className={cn('h-3.5 w-3.5 shrink-0', cfg.iconCls)} />}
+          <span className="font-semibold text-sm text-foreground truncate">
+            {itemLabel(c)}
           </span>
+          {isSpecial && (
+            <span className="rounded-full border border-primary/30 bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold">
+              বিশেষ
+            </span>
+          )}
           <span className={cn(
             'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
             cfg.badge,
@@ -85,7 +99,7 @@ function ContributionRow({ c, onPay }: { c: MemberContribution; onPay: () => voi
             </span>
           )}
           <span>
-            বকেয়া: <span className="font-medium text-foreground">
+            প্রাপ্য: <span className="font-medium text-foreground">
               {formatCurrency(c.amountDue)}
             </span>
           </span>

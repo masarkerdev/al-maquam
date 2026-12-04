@@ -21,6 +21,8 @@ import {
   ActivityAction,
   ContributionStatus,
   ContributionType,
+  NoticeAudience,
+  NoticePriority,
   PaymentMethod,
   Prisma,
 } from '@prisma/client';
@@ -256,6 +258,23 @@ export const contributionService = {
         amountDue: input.amountDue,
       },
     });
+
+    // Notify members with a published notice (shows on their dashboard notice board).
+    if (result.count > 0) {
+      try {
+        await prisma.notice.create({
+          data: {
+            title:       `নতুন বিশেষ সংগ্রহ: ${title}`,
+            body:        `${MONTH_NAMES[input.month - 1]} ${input.year} — জনপ্রতি ৳${input.amountDue}। অনুগ্রহ করে ড্যাশবোর্ডের "বকেয়া চাঁদা" থেকে পরিশোধ করুন।`,
+            audience:    NoticeAudience.MEMBERS,
+            priority:    NoticePriority.IMPORTANT,
+            isPublished: true,
+            publishedAt: new Date(),
+            createdById: recordedById,
+          },
+        });
+      } catch { /* notice failure must not block the collection */ }
+    }
 
     return {
       created:  result.count,

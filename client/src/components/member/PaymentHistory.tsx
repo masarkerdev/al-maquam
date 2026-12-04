@@ -40,7 +40,9 @@ function Skeleton() {
 function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
   const method   = c.paymentMethod ? METHOD_META[c.paymentMethod] : METHOD_META.CASH;
   const MethodIcon = method.icon;
-  const period   = `${MONTH_NAMES_SHORT[c.periodMonth - 1]} ${toBengaliDigits(c.periodYear)}`;
+  const period   = c.type === 'SPECIAL' && c.title
+    ? c.title
+    : `${MONTH_NAMES_SHORT[c.periodMonth - 1]} ${toBengaliDigits(c.periodYear)}`;
 
   return (
     <div
@@ -95,7 +97,7 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
             date:          formatDate(c.paidAt ?? ''),
             memberName:    '',
             membershipNo:  '',
-            period:        `${MONTH_NAMES_SHORT[c.periodMonth-1]} ${toBengaliDigits(c.periodYear)}`,
+            period:        period,
             amount:        Number(c.amountPaid),
             paymentMethod: c.paymentMethod ?? 'CASH',
             referenceNo:   c.referenceNo,
