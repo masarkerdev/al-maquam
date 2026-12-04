@@ -14,13 +14,13 @@ const schema = z
   .object({
     newPassword: z
       .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
-      .regex(/[0-9]/, 'Must contain at least one number'),
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
+      .min(8, 'পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে')
+      .regex(/[A-Z]/, 'অন্তত একটি বড় হাতের অক্ষর থাকতে হবে')
+      .regex(/[0-9]/, 'অন্তত একটি সংখ্যা থাকতে হবে'),
+    confirmPassword: z.string().min(1, 'পাসওয়ার্ড নিশ্চিত করুন'),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {
-    message: 'Passwords do not match',
+    message: 'পাসওয়ার্ড দুটো মিলছে না',
     path: ['confirmPassword'],
   });
 
@@ -30,10 +30,10 @@ type FormData = z.infer<typeof schema>;
 
 function StrengthBar({ password }: { password: string }) {
   const checks = [
-    { label: '8+ characters', ok: password.length >= 8 },
-    { label: 'Uppercase letter', ok: /[A-Z]/.test(password) },
-    { label: 'Number', ok: /[0-9]/.test(password) },
-    { label: 'Special character', ok: /[^A-Za-z0-9]/.test(password) },
+    { label: '৮+ অক্ষর', ok: password.length >= 8 },
+    { label: 'বড় হাতের অক্ষর', ok: /[A-Z]/.test(password) },
+    { label: 'সংখ্যা', ok: /[0-9]/.test(password) },
+    { label: 'বিশেষ চিহ্ন', ok: /[^A-Za-z0-9]/.test(password) },
   ];
   const passed = checks.filter((c) => c.ok).length;
   const color  = passed <= 1 ? 'bg-destructive' : passed <= 2 ? 'bg-amber-500' : passed <= 3 ? 'bg-yellow-400' : 'bg-green-500';
@@ -83,7 +83,7 @@ export function ResetPasswordPage() {
   const newPassword = watch('newPassword', '');
 
   const onSubmit = async (data: FormData) => {
-    if (!token) { setServerError('Reset token is missing. Please use the link from your email.'); return; }
+    if (!token) { setServerError('রিসেট টোকেন পাওয়া যায়নি। অনুগ্রহ করে আপনার ইমেইলের লিংক ব্যবহার করুন।'); return; }
     setServerError(null);
     try {
       await authApi.resetPassword(token, data.newPassword, data.confirmPassword);
@@ -91,7 +91,7 @@ export function ResetPasswordPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setServerError(msg ?? 'Reset failed. The link may have expired.');
+      setServerError(msg ?? 'রিসেট ব্যর্থ হয়েছে। লিংকটির মেয়াদ শেষ হয়ে থাকতে পারে।');
     }
   };
 
@@ -104,7 +104,7 @@ export function ResetPasswordPage() {
           className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to sign in
+          লগইনে ফিরে যান
         </Link>
 
         <div className="rounded-xl border bg-card shadow-sm p-8 space-y-6">
@@ -114,9 +114,9 @@ export function ResetPasswordPage() {
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-foreground">Set new password</h1>
+            <h1 className="text-xl font-bold text-foreground">নতুন পাসওয়ার্ড দিন</h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
-              Create a strong password for your account. You&apos;ll be redirected to sign in after.
+              আপনার অ্যাকাউন্টের জন্য একটি শক্তিশালী পাসওয়ার্ড তৈরি করুন। এরপর আপনাকে লগইনে নিয়ে যাওয়া হবে।
             </p>
           </div>
 
@@ -125,7 +125,7 @@ export function ResetPasswordPage() {
             <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
               <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
               <p className="text-sm text-amber-800">
-                Reset token not found. Please use the link sent to your email.
+                রিসেট টোকেন পাওয়া যায়নি। অনুগ্রহ করে আপনার ইমেইলে পাঠানো লিংক ব্যবহার করুন।
               </p>
             </div>
           )}
@@ -136,15 +136,15 @@ export function ResetPasswordPage() {
               <div className="flex items-start gap-3 rounded-lg bg-green-50 border border-green-200 px-4 py-3">
                 <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
                 <div className="text-sm text-green-800">
-                  <p className="font-medium">Password updated!</p>
-                  <p className="mt-0.5">You can now sign in with your new password.</p>
+                  <p className="font-medium">পাসওয়ার্ড আপডেট হয়েছে!</p>
+                  <p className="mt-0.5">এখন নতুন পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।</p>
                 </div>
               </div>
               <button
                 onClick={() => navigate('/login')}
                 className="flex h-10 w-full items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
               >
-                Go to sign in
+                লগইনে যান
               </button>
             </div>
           ) : (
@@ -160,13 +160,13 @@ export function ResetPasswordPage() {
               {/* New password */}
               <div className="space-y-1.5">
                 <label htmlFor="newPassword" className="text-sm font-medium text-foreground">
-                  New password
+                  নতুন পাসওয়ার্ড
                 </label>
                 <div className="relative">
                   <input
                     id="newPassword"
                     type={showNew ? 'text' : 'password'}
-                    placeholder="Min. 8 characters"
+                    placeholder="অন্তত ৮ অক্ষর"
                     {...register('newPassword')}
                     className={cn(
                       'flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm pr-10',
@@ -192,13 +192,13 @@ export function ResetPasswordPage() {
               {/* Confirm */}
               <div className="space-y-1.5">
                 <label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">
-                  Confirm new password
+                  নতুন পাসওয়ার্ড নিশ্চিত করুন
                 </label>
                 <div className="relative">
                   <input
                     id="confirmPassword"
                     type={showConfirm ? 'text' : 'password'}
-                    placeholder="Repeat password"
+                    placeholder="পাসওয়ার্ড আবার দিন"
                     {...register('confirmPassword')}
                     className={cn(
                       'flex h-10 w-full rounded-md border bg-background px-3 py-2 text-sm pr-10',
@@ -231,9 +231,9 @@ export function ResetPasswordPage() {
                 )}
               >
                 {isSubmitting ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Updating…</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> আপডেট হচ্ছে…</>
                 ) : (
-                  'Set new password'
+                  'নতুন পাসওয়ার্ড সেট করুন'
                 )}
               </button>
             </form>

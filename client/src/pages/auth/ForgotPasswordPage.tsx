@@ -8,7 +8,7 @@ import { authApi } from '@/api/auth.api';
 import { cn } from '@/lib/utils';
 
 const schema = z.object({
-  email: z.string().email('Enter a valid email address'),
+  email: z.string().email('সঠিক ইমেইল ঠিকানা দিন'),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -32,7 +32,7 @@ export function ForgotPasswordPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setServerError(msg ?? 'Something went wrong. Please try again.');
+      setServerError(msg ?? 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।');
     }
   };
 
@@ -46,7 +46,7 @@ export function ForgotPasswordPage() {
           className="mb-8 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to sign in
+          লগইনে ফিরে যান
         </Link>
 
         {/* Card */}
@@ -59,10 +59,10 @@ export function ForgotPasswordPage() {
 
           {/* Heading */}
           <div>
-            <h1 className="text-xl font-bold text-foreground">Forgot your password?</h1>
+            <h1 className="text-xl font-bold text-foreground">পাসওয়ার্ড ভুলে গেছেন?</h1>
             <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
-              Enter your registered email address and we&apos;ll send you a link
-              to reset your password. The link expires in 15 minutes.
+              আপনার রেজিস্টার করা ইমেইল ঠিকানা দিন, আমরা পাসওয়ার্ড রিসেট করার একটি লিংক
+              পাঠাব। লিংকটি ১৫ মিনিট পর মেয়াদ শেষ হয়ে যাবে।
             </p>
           </div>
 
@@ -72,10 +72,10 @@ export function ForgotPasswordPage() {
               <div className="flex items-start gap-3 rounded-lg bg-green-50 border border-green-200 px-4 py-3">
                 <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5 shrink-0" />
                 <div className="text-sm text-green-800">
-                  <p className="font-medium">Reset link sent!</p>
+                  <p className="font-medium">রিসেট লিংক পাঠানো হয়েছে!</p>
                   <p className="mt-0.5">
-                    If <strong>{getValues('email')}</strong> is registered, you&apos;ll receive
-                    an email shortly. Check your inbox (and spam folder).
+                    <strong>{getValues('email')}</strong> যদি রেজিস্টার করা থাকে, তাহলে শীঘ্রই
+                    একটি ইমেইল পাবেন। আপনার inbox (এবং spam ফোল্ডার) দেখুন।
                   </p>
                 </div>
               </div>
@@ -83,7 +83,7 @@ export function ForgotPasswordPage() {
                 onClick={() => { setSent(false); setServerError(null); }}
                 className="w-full rounded-md border border-input py-2 text-sm font-medium hover:bg-muted transition-colors"
               >
-                Send to a different email
+                অন্য ইমেইলে পাঠান
               </button>
             </div>
           ) : (
@@ -99,7 +99,7 @@ export function ForgotPasswordPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="email" className="text-sm font-medium text-foreground">
-                  Email address
+                  ইমেইল ঠিকানা
                 </label>
                 <input
                   id="email"
@@ -130,9 +130,9 @@ export function ForgotPasswordPage() {
                 )}
               >
                 {isSubmitting ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Sending…</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> পাঠানো হচ্ছে…</>
                 ) : (
-                  'Send reset link'
+                  'রিসেট লিংক পাঠান'
                 )}
               </button>
             </form>

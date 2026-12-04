@@ -8,14 +8,14 @@ import { apiClient } from '@/api/client';
 import { cn } from '@/lib/utils';
 
 const schema = z.object({
-  fullName: z.string().min(2, 'Name must be at least 2 characters'),
-  phone:    z.string().min(10, 'Enter a valid phone number'),
-  email:    z.string().email('Enter a valid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  confirm:  z.string().min(1, 'Please confirm your password'),
+  fullName: z.string().min(2, 'নাম অন্তত ২ অক্ষরের হতে হবে'),
+  phone:    z.string().min(10, 'সঠিক ফোন নম্বর দিন'),
+  email:    z.string().email('সঠিক ইমেইল দিন'),
+  password: z.string().min(8, 'পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে'),
+  confirm:  z.string().min(1, 'পাসওয়ার্ড নিশ্চিত করুন'),
   address:  z.string().optional(),
 }).refine(d => d.password === d.confirm, {
-  message: 'Passwords do not match',
+  message: 'পাসওয়ার্ড দুটো মিলছে না',
   path:    ['confirm'],
 });
 
@@ -46,7 +46,7 @@ export function RegisterPage() {
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: { message?: string } } } })
         ?.response?.data?.error?.message;
-      setServerError(msg ?? 'Registration failed. Please try again.');
+      setServerError(msg ?? 'রেজিস্ট্রেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');
     }
   };
 
@@ -65,20 +65,20 @@ export function RegisterPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand text-white font-bold text-sm shadow-lg">
             AMF
           </div>
-          <span className="text-lg font-semibold text-white tracking-tight">Al Maqam Foundation</span>
+          <span className="text-lg font-semibold text-white tracking-tight">আল মাকাম ফাউন্ডেশন</span>
         </div>
 
         <div className="space-y-4">
           <h1 className="text-4xl font-bold text-white leading-tight">
-            Join our foundation
+            আমাদের ফাউন্ডেশন
             <br />
-            <span className="text-brand">community.</span>
+            <span className="text-brand">কমিউনিটিতে যোগ দিন।</span>
           </h1>
           <p className="text-base text-slate-400 max-w-sm leading-relaxed">
-            Register to access your contribution history, foundation notices, and meeting updates.
+            রেজিস্টার করে আপনার চাঁদার ইতিহাস, ফাউন্ডেশনের নোটিশ ও সভার আপডেট দেখুন।
           </p>
           <div className="pt-4 space-y-3 text-sm text-slate-400">
-            {['Register your account', 'Wait for admin approval', 'Login and view your dashboard'].map((step, i) => (
+            {['অ্যাকাউন্ট রেজিস্টার করুন', 'অ্যাডমিনের অনুমোদনের জন্য অপেক্ষা করুন', 'লগইন করে আপনার ড্যাশবোর্ড দেখুন'].map((step, i) => (
               <div key={i} className="flex items-center gap-3">
                 <div className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-white text-xs font-bold shrink-0">
                   {i + 1}
@@ -89,7 +89,7 @@ export function RegisterPage() {
           </div>
         </div>
 
-        <p className="text-xs text-slate-600">© {new Date().getFullYear()} Al Maqam Foundation</p>
+        <p className="text-xs text-slate-600">© {new Date().getFullYear()} আল মাকাম ফাউন্ডেশন</p>
       </div>
 
       {/* Right panel */}
@@ -99,7 +99,7 @@ export function RegisterPage() {
           {/* Mobile logo */}
           <div className="flex items-center gap-3 lg:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-sm">AMF</div>
-            <span className="font-semibold">Al Maqam Foundation</span>
+            <span className="font-semibold">আল মাকাম ফাউন্ডেশন</span>
           </div>
 
           {success ? (
@@ -109,30 +109,30 @@ export function RegisterPage() {
                 <CheckCircle2 className="h-8 w-8 text-emerald-600" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-foreground">Registration Submitted!</h2>
+                <h2 className="text-2xl font-bold text-foreground">রেজিস্ট্রেশন জমা হয়েছে!</h2>
                 <p className="mt-2 text-muted-foreground">
-                  Welcome, <strong>{success.fullName}</strong>!
+                  স্বাগতম, <strong>{success.fullName}</strong>!
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Your membership number is{' '}
+                  আপনার সদস্য নম্বর{' '}
                   <span className="font-mono font-bold text-primary">{success.membershipNo}</span>
                 </p>
               </div>
               <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-4 text-sm text-amber-800 text-left">
-                <p className="font-semibold mb-1">⏳ Pending Approval</p>
-                <p>Your account is under review. The administrator will approve it shortly. You will be able to login after approval.</p>
+                <p className="font-semibold mb-1">⏳ অনুমোদনের অপেক্ষায়</p>
+                <p>আপনার অ্যাকাউন্টটি যাচাই করা হচ্ছে। অ্যাডমিন শীঘ্রই অনুমোদন করবেন। অনুমোদনের পর আপনি লগইন করতে পারবেন।</p>
               </div>
               <button onClick={() => navigate('/login')}
                 className="w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
-                Go to Login
+                লগইনে যান
               </button>
             </div>
           ) : (
             <>
               <div>
-                <h2 className="text-2xl font-bold text-foreground">Create Account</h2>
+                <h2 className="text-2xl font-bold text-foreground">অ্যাকাউন্ট তৈরি করুন</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Register as a member of Al Maqam Foundation
+                  আল মাকাম ফাউন্ডেশনের সদস্য হিসেবে রেজিস্টার করুন
                 </p>
               </div>
 
@@ -146,21 +146,21 @@ export function RegisterPage() {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Full Name *</label>
-                  <input {...register('fullName')} placeholder="Abdullah Rahman"
+                  <label className="text-sm font-medium">পূর্ণ নাম *</label>
+                  <input {...register('fullName')} placeholder="আব্দুল্লাহ রহমান"
                     className={inputCls(!!errors.fullName)} />
                   {errors.fullName && <p className="text-xs text-destructive">{errors.fullName.message}</p>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium">Phone *</label>
+                    <label className="text-sm font-medium">ফোন *</label>
                     <input {...register('phone')} placeholder="01XXXXXXXXX"
                       className={inputCls(!!errors.phone)} />
                     {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-sm font-medium">Email *</label>
+                    <label className="text-sm font-medium">ইমেইল *</label>
                     <input type="email" {...register('email')} placeholder="you@email.com"
                       className={inputCls(!!errors.email)} />
                     {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
@@ -168,16 +168,16 @@ export function RegisterPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Address</label>
-                  <input {...register('address')} placeholder="Village, Upazila, District (optional)"
+                  <label className="text-sm font-medium">ঠিকানা</label>
+                  <input {...register('address')} placeholder="গ্রাম, উপজেলা, জেলা (ঐচ্ছিক)"
                     className={inputCls(false)} />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Password *</label>
+                  <label className="text-sm font-medium">পাসওয়ার্ড *</label>
                   <div className="relative">
                     <input type={showPass ? 'text' : 'password'} {...register('password')}
-                      placeholder="Min. 8 characters"
+                      placeholder="অন্তত ৮ অক্ষর"
                       className={cn(inputCls(!!errors.password), 'pr-10')} />
                     <button type="button" tabIndex={-1}
                       onClick={() => setShowPass(v => !v)}
@@ -189,10 +189,10 @@ export function RegisterPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium">Confirm Password *</label>
+                  <label className="text-sm font-medium">পাসওয়ার্ড নিশ্চিত করুন *</label>
                   <div className="relative">
                     <input type={showConfirm ? 'text' : 'password'} {...register('confirm')}
-                      placeholder="Repeat password"
+                      placeholder="পাসওয়ার্ড আবার দিন"
                       className={cn(inputCls(!!errors.confirm), 'pr-10')} />
                     <button type="button" tabIndex={-1}
                       onClick={() => setShowConfirm(v => !v)}
@@ -206,14 +206,14 @@ export function RegisterPage() {
                 <button type="submit" disabled={isSubmitting}
                   className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors">
                   {isSubmitting
-                    ? <><Loader2 className="h-4 w-4 animate-spin" />Submitting…</>
-                    : <><UserPlus className="h-4 w-4" />Register</>
+                    ? <><Loader2 className="h-4 w-4 animate-spin" />জমা হচ্ছে…</>
+                    : <><UserPlus className="h-4 w-4" />রেজিস্টার</>
                   }
                 </button>
 
                 <p className="text-center text-sm text-muted-foreground">
-                  Already have an account?{' '}
-                  <Link to="/login" className="font-medium text-primary hover:underline">Sign in</Link>
+                  ইতিমধ্যে অ্যাকাউন্ট আছে?{' '}
+                  <Link to="/login" className="font-medium text-primary hover:underline">লগইন করুন</Link>
                 </p>
               </form>
             </>
