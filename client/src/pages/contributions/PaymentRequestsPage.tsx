@@ -30,13 +30,29 @@ function periodLabel(p: PendingPayment) {
   return `${MONTH_NAMES[p.periodMonth-1]} ${toBengaliDigits(p.periodYear)}`;
 }
 
+/** The amount the member claimed to have paid — stored in the note by submitPayment. */
+function claimedAmount(note?: string | null): number | null {
+  if (!note) return null;
+  const m = note.match(/Amount:\s*৳?\s*([\d,]+)/);
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Member's claimed amount, falling back to full outstanding if not found. */
+function claimOf(p: PendingPayment): number {
+  return claimedAmount(p.note) ?? (p.amountDue - p.amountPaid);
+}
+
 // ── Verify Modal ──────────────────────────────────────────────────────────────
 function VerifyModal({ payment, onClose, onSuccess }: {
   payment: PendingPayment;
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const [amount, setAmount]   = useState(payment.amountDue - payment.amountPaid);
+  const remaining = payment.amountDue - payment.amountPaid;
+  const claimed   = claimOf(payment);
+  const [amount, setAmount]   = useState(claimed);     // default to what the member claimed
   const [method, setMethod]   = useState(payment.paymentMethod ?? 'MOBILE');
   const [refNo,  setRefNo]    = useState(payment.referenceNo ?? '');
   const [note,   setNote]     = useState('');
@@ -97,8 +113,12 @@ function VerifyModal({ payment, onClose, onSuccess }: {
                 <span className="font-mono font-bold text-amber-800">{payment.referenceNo ?? '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">বকেয়া</span>
-                <span className="font-bold">{formatCurrency(payment.amountDue - payment.amountPaid)}</span>
+                <span className="text-muted-foreground">দাবিকৃত পরিমাণ</span>
+                <span className="font-bold text-amber-800">{formatCurrency(claimed)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">মোট বকেয়া</span>
+                <span className="font-medium">{formatCurrency(remaining)}</span>
               </div>
             </div>
             {payment.note && (
@@ -112,8 +132,11 @@ function VerifyModal({ payment, onClose, onSuccess }: {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">পরিমাণ নিশ্চিত করুন (৳)</label>
-            <input type="number" className={inputCls} value={amount}
+            <input type="number" className={inputCls} value={amount} min="1" max={remaining}
               onChange={e => setAmount(Number(e.target.value))} />
+            <p className="text-[11px] text-muted-foreground">
+              সদস্য {formatCurrency(claimed)} দাবি করেছে। টাকা মিলিয়ে অঙ্কটা দরকারে বদলান — বাকিটা বকেয়া থাকবে।
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -193,7 +216,7 @@ export function PaymentRequestsPage() {
           <div>
             <p className="font-semibold text-amber-800">{toBengaliDigits(payments.length)}টি পেমেন্ট পর্যালোচনার অপেক্ষায়</p>
             <p className="text-sm text-amber-700">
-              মোট: {formatCurrency(payments.reduce((s, p) => s + p.amountDue - p.amountPaid, 0))}
+              মোট দাবিকৃত: {formatCurrency(payments.reduce((s, p) => s + claimOf(p), 0))}
             </p>
           </div>
         </div>
@@ -214,7 +237,10 @@ export function PaymentRequestsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {payments.map(p => (
+          {payments.map(p => {
+            const claimed   = claimOf(p);
+            const remaining = p.amountDue - p.amountPaid;
+            return (
             <div key={p.id} className="rounded-xl border bg-card shadow-sm hover:shadow-md transition-all">
               <div className="p-5">
                 {/* Header */}
@@ -243,9 +269,10 @@ export function PaymentRequestsPage() {
                     {p.paymentMethod ?? 'অজানা'}
                   </div>
                   <div className="text-right">
-                    <span className="text-lg font-bold text-primary">
-                      {formatCurrency(p.amountDue - p.amountPaid)}
-                    </span>
+                    <span className="text-lg font-bold text-primary">{formatCurrency(claimed)}</span>
+                    {remaining !== claimed && (
+                      <p className="text-[10px] text-muted-foreground">মোট বকেয়া {formatCurrency(remaining)}</p>
+                    )}
                   </div>
                 </div>
 
@@ -275,7 +302,7 @@ export function PaymentRequestsPage() {
                 </p>
               </div>
             </div>
-          ))}
+          );})}
         </div>
       )}
 
