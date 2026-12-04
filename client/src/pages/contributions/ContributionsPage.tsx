@@ -177,15 +177,17 @@ function EditContributionModal({ contribution, onClose, onSuccess }: {
   onSuccess: () => void;
 }) {
   const [amount, setAmount]   = useState(contribution.amountDue);
+  const [paid,   setPaid]     = useState(contribution.amountPaid);
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState('');
 
   const handleSave = async () => {
     setError('');
-    if (amount <= 0) { setError('পরিমাণ ০ এর বেশি হতে হবে'); return; }
+    if (amount <= 0) { setError('প্রাপ্য অঙ্ক ০ এর বেশি হতে হবে'); return; }
+    if (paid < 0)    { setError('পরিশোধিত অঙ্ক ঋণাত্মক হতে পারে না'); return; }
     setLoading(true);
     try {
-      await apiClient.patch(`/contributions/${contribution.id}`, { amountDue: amount });
+      await apiClient.patch(`/contributions/${contribution.id}`, { amountDue: amount, amountPaid: paid });
       onSuccess();
       onClose();
     } catch (err: unknown) {
@@ -221,7 +223,16 @@ function EditContributionModal({ contribution, onClose, onSuccess }: {
             <input type="number" min="1" className={inputCls}
               value={amount} onChange={e => setAmount(Number(e.target.value))} />
             <p className="text-[11px] text-muted-foreground">
-              ভুল অঙ্ক দিয়ে তৈরি হয়ে থাকলে এখানে ঠিক করুন। পরিশোধিত টাকা অনুযায়ী অবস্থা নিজে থেকেই আপডেট হবে।
+              ভুল অঙ্ক দিয়ে তৈরি হয়ে থাকলে এখানে ঠিক করুন।
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">পরিশোধিত অঙ্ক (৳)</label>
+            <input type="number" min="0" className={inputCls}
+              value={paid} onChange={e => setPaid(Number(e.target.value))} />
+            <p className="text-[11px] text-muted-foreground">
+              ভুল করে বেশি/কম জমা হয়ে থাকলে আসল পরিশোধিত টাকা বসান — অবস্থা (বাকি/আংশিক/পরিশোধিত) আর বকেয়া নিজে থেকেই ঠিক হবে।
             </p>
           </div>
 
