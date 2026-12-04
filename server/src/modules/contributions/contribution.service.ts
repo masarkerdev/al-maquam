@@ -8,11 +8,19 @@
  * "Months Since Joining" is the number of complete calendar months from the
  * member's join month up to and including the target month.
  * Example: joined Jan 2024, calculating for Mar 2024 → 3 months → 15 000 BDT
+ *
+ * Two kinds of contribution share this table:
+ *   • MONTHLY  — the regular monthly চাঁদা (title = "")
+ *   • SPECIAL  — a one-off বিশেষ সংগ্রহ   (title = collection name)
+ * The MONTHLY-only reports (monthlyReport, dueSummary, memberDue, defaulters)
+ * are ALWAYS scoped to type = MONTHLY so special-collection money never leaks
+ * into the monthly due/outstanding maths.
  */
 
 import {
   ActivityAction,
   ContributionStatus,
+  ContributionType,
   PaymentMethod,
   Prisma,
 } from '@prisma/client';
@@ -24,6 +32,7 @@ import { logActivity } from '../../utils/activityLog';
 import type {
   AddContributionInput,
   GenerateInput,
+  GenerateSpecialInput,
   PayInput,
   UpdateContributionInput,
 } from './contribution.schema';
@@ -91,8 +100,9 @@ export const contributionService = {
 
   /**
    * Create one contribution row for a specific member + period.
-   * The unique constraint (member, year, month) prevents duplicates.
+   * The unique constraint (member, year, month, title) prevents duplicates.
    * amountDue defaults to MONTHLY_RATE; admin can override.
+   * type defaults to MONTHLY; a SPECIAL row must carry a title.
    */
   async add(input: AddContributionInput, recordedById: string) {
     // Verify member exists and is active
@@ -115,11 +125,16 @@ export const contributionService = {
       );
     }
 
+    const type  = input.type ?? ContributionType.MONTHLY;
+    const title = type === ContributionType.SPECIAL ? (input.title ?? '').trim() : '';
+
     const contribution = await prisma.contribution.create({
       data: {
         memberId:     input.memberId,
         periodYear:   input.periodYear,
         periodMonth:  input.periodMonth,
+        type,
+        title,
         amountDue:    input.amountDue ?? MONTHLY_RATE,
         amountPaid:   0,
         status:       ContributionStatus.PENDING,
@@ -134,7 +149,7 @@ export const contributionService = {
       action: ActivityAction.CREATE,
       entity: 'Contribution',
       entityId: contribution.id,
-      changes: { period: `${input.periodYear}-${input.periodMonth}`, memberId: input.memberId },
+      changes: { period: `${input.periodYear}-${input.periodMonth}`, memberId: input.memberId, type, title },
     });
 
     return contribution;
@@ -143,13 +158,12 @@ export const contributionService = {
   // ─────────────────────────── Bulk generate for a month ─────────────────────
 
   /**
-   * Generate one contribution row (5 000 BDT) for every ACTIVE member
+   * Generate one MONTHLY contribution row (5 000 BDT) for every ACTIVE member
    * whose joinDate is on or before the last day of the target month.
    * Idempotent: rows that already exist are silently skipped.
    */
   async generate(input: GenerateInput, recordedById: string) {
     const rate       = input.amountDue ?? MONTHLY_RATE;
-    const periodEnd  = lastDayOfMonth(input.year, input.month);
 
     const members = await prisma.memberProfile.findMany({
       where: {
@@ -168,6 +182,8 @@ export const contributionService = {
       memberId:    m.id,
       periodYear:  input.year,
       periodMonth: input.month,
+      type:        ContributionType.MONTHLY,
+      title:       '',
       amountDue:   rate,
       recordedById,
     }));
@@ -193,6 +209,63 @@ export const contributionService = {
     };
   },
 
+  // ───────────────── Bulk generate a SPECIAL collection for a month ───────────
+
+  /**
+   * Generate one SPECIAL contribution row (per-head amount) for every ACTIVE
+   * member, tagged with a collection title (e.g. "ডিসেম্বর বিশেষ সংগ্রহ").
+   * Idempotent per (member, year, month, title): re-running the same named
+   * collection skips existing rows.
+   */
+  async generateSpecial(input: GenerateSpecialInput, recordedById: string) {
+    const title = input.title.trim();
+    if (!title) throw AppError.badRequest('সংগ্রহের নাম দিতে হবে');
+
+    const members = await prisma.memberProfile.findMany({
+      where: { status: 'ACTIVE', deletedAt: null },
+      select: { id: true },
+    });
+
+    if (members.length === 0) {
+      return { created: 0, skipped: 0, amountDue: input.amountDue, eligible: 0, title };
+    }
+
+    const data = members.map((m) => ({
+      memberId:    m.id,
+      periodYear:  input.year,
+      periodMonth: input.month,
+      type:        ContributionType.SPECIAL,
+      title,
+      amountDue:   input.amountDue,
+      amountPaid:  0,
+      status:      ContributionStatus.PENDING,
+      recordedById,
+    }));
+
+    const result = await prisma.contribution.createMany({ data, skipDuplicates: true });
+
+    await logActivity({
+      userId: recordedById,
+      action: ActivityAction.CREATE,
+      entity: 'Contribution',
+      changes: {
+        event:    'special-collection',
+        title,
+        period:   `${input.year}-${input.month}`,
+        created:  result.count,
+        amountDue: input.amountDue,
+      },
+    });
+
+    return {
+      created:  result.count,
+      skipped:  members.length - result.count,
+      amountDue: input.amountDue,
+      eligible: members.length,
+      title,
+    };
+  },
+
   // ────────────────────────────────── List ───────────────────────────────────
 
   async list(query: Record<string, unknown>) {
@@ -202,6 +275,8 @@ export const contributionService = {
     if (query.year)     where.periodYear  = Number(query.year);
     if (query.month)    where.periodMonth = Number(query.month);
     if (query.status)   where.status      = query.status as ContributionStatus;
+    if (query.type)     where.type        = query.type as ContributionType;
+    if (query.title)    where.title       = String(query.title);
     if (query.memberId) where.memberId    = String(query.memberId);
     if (query.unpaid === 'true') {
       where.status = { in: [ContributionStatus.PENDING, ContributionStatus.PARTIAL] };
@@ -224,6 +299,105 @@ export const contributionService = {
     return { items, meta: buildMeta(total, page, limit) };
   },
 
+  // ───────────────────── Special collections (grouped report) ────────────────
+
+  /**
+   * All SPECIAL contributions grouped by collection (title + period), each with
+   * progress totals and the full member entry list. Optionally filtered to a
+   * year/month.
+   */
+  async specialCollections(year?: number, month?: number) {
+    const where: Prisma.ContributionWhereInput = { type: ContributionType.SPECIAL };
+    if (year)  where.periodYear  = year;
+    if (month) where.periodMonth = month;
+
+    const rows = await prisma.contribution.findMany({
+      where,
+      orderBy: [{ periodYear: 'desc' }, { periodMonth: 'desc' }, { title: 'asc' }, { createdAt: 'asc' }],
+      include: { member: MEMBER_CARD },
+    });
+
+    type Group = {
+      key: string;
+      title: string;
+      periodYear: number;
+      periodMonth: number;
+      label: string;
+      perHead: number;
+      memberCount: number;
+      totalDue: number;
+      totalCollected: number;
+      totalOutstanding: number;
+      byStatus: { PAID: number; PARTIAL: number; PENDING: number; WAIVED: number };
+      entries: unknown[];
+    };
+
+    const map = new Map<string, Group>();
+
+    for (const r of rows) {
+      const key = `${r.periodYear}-${r.periodMonth}-${r.title}`;
+      let g = map.get(key);
+      if (!g) {
+        g = {
+          key,
+          title:       r.title,
+          periodYear:  r.periodYear,
+          periodMonth: r.periodMonth,
+          label:       `${MONTH_NAMES[r.periodMonth - 1]} ${r.periodYear}`,
+          perHead:     Number(r.amountDue),
+          memberCount: 0,
+          totalDue:    0,
+          totalCollected: 0,
+          totalOutstanding: 0,
+          byStatus:    { PAID: 0, PARTIAL: 0, PENDING: 0, WAIVED: 0 },
+          entries:     [],
+        };
+        map.set(key, g);
+      }
+      const due  = Number(r.amountDue);
+      const paid = Number(r.amountPaid);
+      g.memberCount++;
+      g.totalDue += due;
+      g.totalCollected += paid;
+      g.totalOutstanding += Math.max(0, due - paid);
+      g.byStatus[r.status]++;
+      g.entries.push({
+        id:            r.id,
+        periodYear:    r.periodYear,
+        periodMonth:   r.periodMonth,
+        type:          r.type,
+        title:         r.title,
+        amountDue:     due,
+        amountPaid:    paid,
+        status:        r.status,
+        paidAt:        r.paidAt,
+        paymentMethod: r.paymentMethod,
+        referenceNo:   r.referenceNo,
+        note:          r.note,
+        member:        r.member,
+      });
+    }
+
+    const collections = Array.from(map.values()).map((g) => ({
+      ...g,
+      collectionRate: g.totalDue > 0
+        ? Math.round((g.totalCollected / g.totalDue) * 10_000) / 100
+        : 0,
+    }));
+
+    const summary = collections.reduce(
+      (acc, c) => ({
+        collections:      acc.collections + 1,
+        totalDue:         acc.totalDue + c.totalDue,
+        totalCollected:   acc.totalCollected + c.totalCollected,
+        totalOutstanding: acc.totalOutstanding + c.totalOutstanding,
+      }),
+      { collections: 0, totalDue: 0, totalCollected: 0, totalOutstanding: 0 },
+    );
+
+    return { collections, summary };
+  },
+
   // ─────────────────────────────── Get by ID ────────────────────────────────
 
   async getById(id: string) {
@@ -241,6 +415,7 @@ export const contributionService = {
    * Accumulate a payment against an outstanding contribution.
    * amountPaid grows on each call; status is auto-derived.
    * Overpayments are capped at amountDue (surplus noted in activity log).
+   * Works for both MONTHLY and SPECIAL rows (type-agnostic).
    */
   async pay(id: string, input: PayInput, userId: string) {
     const current = await this.getById(id);
@@ -310,11 +485,15 @@ export const contributionService = {
     const newPaid = input.amountPaid !== undefined ? input.amountPaid : Number(current.amountPaid);
     const status  = deriveStatus(Math.min(newPaid, newDue), newDue);
 
+    // A title only makes sense on SPECIAL rows — ignore it for MONTHLY.
+    const allowTitle = current.type === ContributionType.SPECIAL && input.title !== undefined;
+
     const updated = await prisma.contribution.update({
       where: { id },
       data: {
         ...(input.amountDue    !== undefined ? { amountDue:    input.amountDue    } : {}),
         ...(input.amountPaid   !== undefined ? { amountPaid:   input.amountPaid   } : {}),
+        ...(allowTitle                       ? { title:        (input.title ?? '').trim() } : {}),
         ...(input.paymentMethod             ? { paymentMethod: input.paymentMethod } : {}),
         ...(input.referenceNo  !== undefined ? { referenceNo:  input.referenceNo  } : {}),
         ...(input.note         !== undefined ? { note:         input.note         } : {}),
@@ -396,6 +575,8 @@ export const contributionService = {
       changes: {
         period: `${current.periodYear}-${current.periodMonth}`,
         member: (current.member as { fullName?: string })?.fullName,
+        type:   current.type,
+        title:  current.title,
       },
     });
   },
@@ -403,7 +584,7 @@ export const contributionService = {
   // ──────────────────────── Monthly report ──────────────────────────────────
 
   /**
-   * Comprehensive report for one calendar month.
+   * Comprehensive report for one calendar month (MONTHLY contributions only).
    *
    * For each active member who should have a contribution in the period:
    *   • Shows their contribution record if it exists
@@ -433,9 +614,9 @@ export const contributionService = {
           joinDate:     true,
         },
       }),
-      // All contribution records for this period
+      // MONTHLY contribution records for this period (special collections excluded)
       prisma.contribution.findMany({
-        where: { periodYear: year, periodMonth: month },
+        where: { periodYear: year, periodMonth: month, type: ContributionType.MONTHLY },
         select: {
           id:            true,
           memberId:      true,
@@ -511,6 +692,7 @@ export const contributionService = {
 
   /**
    * Cumulative due calculation for every active member up to a target month.
+   * MONTHLY contributions only — special collections are tracked separately.
    *
    * For each member:
    *   Expected = monthsElapsed(joinDate, toYear, toMonth) × 5 000
@@ -540,9 +722,10 @@ export const contributionService = {
           status:       true,
         },
       }),
-      // Per-member: total paid and latest paidAt
+      // Per-member: total paid and latest paidAt (MONTHLY only)
       prisma.contribution.groupBy({
         by:   ['memberId'],
+        where: { type: ContributionType.MONTHLY },
         _sum: { amountPaid: true },
         _max: { paidAt: true },
       }),
@@ -617,11 +800,8 @@ export const contributionService = {
   // ─────────────────────── Individual member due ────────────────────────────
 
   /**
-   * Full due breakdown for a single member:
-   *   • Expected total (months × 5 000)
-   *   • Actual total paid (all contributions)
-   *   • Outstanding = Expected − Paid
-   *   • List of all unpaid/partial contribution records
+   * Full due breakdown for a single member (MONTHLY), plus any outstanding
+   * SPECIAL collections listed separately.
    */
   async memberDue(memberId: string, upToYear?: number, upToMonth?: number) {
     const now    = new Date();
@@ -634,17 +814,26 @@ export const contributionService = {
     });
     if (!member) throw AppError.notFound('Member not found');
 
-    const [payAgg, unpaidContributions] = await Promise.all([
+    const [payAgg, unpaidContributions, specialRows] = await Promise.all([
       prisma.contribution.aggregate({
-        where: { memberId },
+        where: { memberId, type: ContributionType.MONTHLY },
         _sum:  { amountDue: true, amountPaid: true },
         _count: { _all: true },
       }),
       prisma.contribution.findMany({
-        where:   { memberId, status: { in: ['PENDING', 'PARTIAL'] } },
+        where:   { memberId, type: ContributionType.MONTHLY, status: { in: ['PENDING', 'PARTIAL'] } },
         orderBy: [{ periodYear: 'asc' }, { periodMonth: 'asc' }],
         select: {
           id: true, periodYear: true, periodMonth: true,
+          amountDue: true, amountPaid: true, status: true, paidAt: true,
+        },
+      }),
+      // Outstanding special collections (shown separately from monthly dues)
+      prisma.contribution.findMany({
+        where:   { memberId, type: ContributionType.SPECIAL, status: { in: ['PENDING', 'PARTIAL'] } },
+        orderBy: [{ periodYear: 'desc' }, { periodMonth: 'desc' }],
+        select: {
+          id: true, periodYear: true, periodMonth: true, title: true,
           amountDue: true, amountPaid: true, status: true, paidAt: true,
         },
       }),
@@ -675,17 +864,25 @@ export const contributionService = {
         balance:    Number(c.amountDue) - Number(c.amountPaid),
         label:      `${MONTH_NAMES[Number(c.periodMonth) - 1]} ${c.periodYear}`,
       })),
+      specialContributions: specialRows.map((c) => ({
+        ...c,
+        amountDue:  Number(c.amountDue),
+        amountPaid: Number(c.amountPaid),
+        balance:    Number(c.amountDue) - Number(c.amountPaid),
+        label:      c.title || `${MONTH_NAMES[Number(c.periodMonth) - 1]} ${c.periodYear}`,
+      })),
     };
   },
 
   // ───────────────────────────── Defaulters ─────────────────────────────────
 
   /**
-   * Members with PENDING or PARTIAL contributions.
+   * Members with PENDING or PARTIAL MONTHLY contributions.
    * Optionally filtered to a specific year/month.
    */
   async defaulters(year?: number, month?: number) {
     const where: Prisma.ContributionWhereInput = {
+      type:   ContributionType.MONTHLY,
       status: { in: [ContributionStatus.PENDING, ContributionStatus.PARTIAL] },
     };
     if (year)  where.periodYear  = year;
@@ -731,9 +928,9 @@ export const contributionService = {
     userId: string,
   ) {
     const contrib = await prisma.contribution.findUnique({ where: { id } });
-    if (!contrib) throw new AppError('NOT_FOUND', 'Contribution not found', 404);
-    if (contrib.status === 'PAID') throw new AppError('CONFLICT', 'Already fully paid', 409);
-    if (contrib.status === 'WAIVED') throw new AppError('CONFLICT', 'This contribution has been waived', 409);
+    if (!contrib) throw AppError.notFound('Contribution not found');
+    if (contrib.status === 'PAID') throw AppError.conflict('Already fully paid');
+    if (contrib.status === 'WAIVED') throw AppError.conflict('This contribution has been waived');
 
     const outstanding = Number(contrib.amountDue) - Number(contrib.amountPaid);
     // The amount the member claims to have paid (capped at what is still owed).

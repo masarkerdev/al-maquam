@@ -1,13 +1,18 @@
 /**
  * Contribution validation schemas
- * Business rule: MONTHLY_RATE = 5 000 BDT (fixed)
+ * Business rule: MONTHLY_RATE = 5 000 BDT (fixed) for regular monthly চাঁদা.
+ * SPECIAL collections (বিশেষ সংগ্রহ) use their own per-head amount + a title.
  */
 
 import { z } from 'zod';
-import { ContributionStatus, PaymentMethod } from '@prisma/client';
+import { ContributionStatus, ContributionType, PaymentMethod } from '@prisma/client';
 
 const MONTHLY_RATE_DEFAULT = 5_000; // BDT — matches service constant
 const CURRENT_YEAR = new Date().getFullYear();
+
+// Sanity cap for a single recorded payment (catches typos; special collections
+// can be large, so this is generous).
+const MAX_SINGLE_PAYMENT = 1_000_000; // 10 lakh BDT
 
 // ── Reusable field atoms ──────────────────────────────────────────────────────
 
@@ -24,11 +29,18 @@ export const addContributionSchema = z.object({
     periodMonth,
     /** Defaults to the fixed monthly rate; admin may override for exceptional cases. */
     amountDue:    z.coerce.number().positive().default(MONTHLY_RATE_DEFAULT),
+    /** MONTHLY (default) or SPECIAL. */
+    type:         z.nativeEnum(ContributionType).optional(),
+    /** Required (non-empty) when type = SPECIAL; ignored for MONTHLY. */
+    title:        z.string().trim().max(120).optional(),
     note:         z.string().trim().optional(),
-  }),
+  }).refine(
+    (d) => d.type !== ContributionType.SPECIAL || (!!d.title && d.title.length > 0),
+    { message: 'বিশেষ সংগ্রহের জন্য একটি নাম (title) দিতে হবে', path: ['title'] },
+  ),
 });
 
-// ── 2. Bulk-generate for all active members ───────────────────────────────────
+// ── 2. Bulk-generate MONTHLY for all active members ───────────────────────────
 
 export const generateSchema = z.object({
   body: z.object({
@@ -36,6 +48,28 @@ export const generateSchema = z.object({
     month: periodMonth,
     /** Override the default rate for this generation run (rare). */
     amountDue: z.coerce.number().positive().optional(),
+  }),
+});
+
+// ── 2b. Bulk-generate a SPECIAL collection for all active members ─────────────
+
+export const generateSpecialSchema = z.object({
+  body: z.object({
+    year:   periodYear,
+    month:  periodMonth,
+    /** Collection name, e.g. "ডিসেম্বর বিশেষ সংগ্রহ". */
+    title:  z.string().trim().min(1, 'সংগ্রহের নাম দিন').max(120),
+    /** Per-member amount for this collection. */
+    amountDue: z.coerce.number().positive('জনপ্রতি পরিমাণ দিন'),
+  }),
+});
+
+// ── 2c. Special collections report (grouped) ──────────────────────────────────
+
+export const specialCollectionsSchema = z.object({
+  query: z.object({
+    year:  periodYear.optional(),
+    month: periodMonth.optional(),
   }),
 });
 
@@ -48,6 +82,8 @@ export const listContributionsSchema = z.object({
     year:     periodYear.optional(),
     month:    periodMonth.optional(),
     status:   z.nativeEnum(ContributionStatus).optional(),
+    type:     z.nativeEnum(ContributionType).optional(),
+    title:    z.string().trim().optional(),
     memberId: z.string().uuid().optional(),
     /** 'true' → only unpaid; 'false' → only fully paid */
     unpaid:   z.enum(['true', 'false']).optional(),
@@ -66,9 +102,9 @@ export const paySchema = z.object({
       note:          z.string().trim().optional(),
       paidAt:        z.coerce.date().optional(),
     })
-    .refine((d) => d.amount <= MONTHLY_RATE_DEFAULT * 12, {
-      // Sanity cap: no single payment > one year's worth
-      message: `Payment amount seems unreasonably large (max ${MONTHLY_RATE_DEFAULT * 12} BDT)`,
+    .refine((d) => d.amount <= MAX_SINGLE_PAYMENT, {
+      // Sanity cap: catches accidental extra zeros.
+      message: `পরিমাণ অস্বাভাবিক বড় মনে হচ্ছে (সর্বোচ্চ ${MAX_SINGLE_PAYMENT} BDT)`,
       path: ['amount'],
     }),
 });
@@ -81,6 +117,7 @@ export const updateContributionSchema = z.object({
     .object({
       amountDue:     z.coerce.number().positive().optional(),
       amountPaid:    z.coerce.number().nonnegative().optional(),
+      title:         z.string().trim().max(120).optional(),
       paymentMethod: z.nativeEnum(PaymentMethod).optional(),
       referenceNo:   z.string().trim().optional(),
       paidAt:        z.coerce.date().optional().nullable(),
@@ -149,8 +186,9 @@ export const defaultersSchema = z.object({
 
 // ── Inferred types ────────────────────────────────────────────────────────────
 
-export type AddContributionInput  = z.infer<typeof addContributionSchema>['body'];
-export type GenerateInput         = z.infer<typeof generateSchema>['body'];
-export type ListContributionsQuery = z.infer<typeof listContributionsSchema>['query'];
-export type PayInput              = z.infer<typeof paySchema>['body'];
-export type UpdateContributionInput = z.infer<typeof updateContributionSchema>['body'];
+export type AddContributionInput    = z.infer<typeof addContributionSchema>['body'];
+export type GenerateInput            = z.infer<typeof generateSchema>['body'];
+export type GenerateSpecialInput     = z.infer<typeof generateSpecialSchema>['body'];
+export type ListContributionsQuery   = z.infer<typeof listContributionsSchema>['query'];
+export type PayInput                 = z.infer<typeof paySchema>['body'];
+export type UpdateContributionInput  = z.infer<typeof updateContributionSchema>['body'];

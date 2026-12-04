@@ -15,7 +15,7 @@ export const contributionController = {
 
   /**
    * POST /contributions/generate
-   * Creates one 5 000 BDT row for every eligible active member.
+   * Creates one 5 000 BDT MONTHLY row for every eligible active member.
    * Idempotent — existing records are silently skipped.
    */
   generate: asyncHandler(async (req, res) => {
@@ -25,6 +25,37 @@ export const contributionController = {
       result,
       `Generated ${result.created} contribution(s) — ${result.skipped} already existed`,
     );
+  }),
+
+  // ──────────────────── Bulk generate a SPECIAL collection ────────────────────
+
+  /**
+   * POST /contributions/generate-special
+   * Creates one SPECIAL row (per-head amount + title) for every active member.
+   * Idempotent per (member, year, month, title).
+   */
+  generateSpecial: asyncHandler(async (req, res) => {
+    const result = await contributionService.generateSpecial(req.body, req.user!.id);
+    return created(
+      res,
+      result,
+      `"${result.title}" — ${result.created}টি তৈরি, ${result.skipped}টি আগে থেকেই ছিল`,
+    );
+  }),
+
+  // ───────────────────── Special collections (grouped) ───────────────────────
+
+  /**
+   * GET /contributions/special-collections?year=&month=
+   * All SPECIAL contributions grouped by collection, with progress totals.
+   */
+  specialCollections: asyncHandler(async (req, res) => {
+    const q = req.query as Record<string, string | undefined>;
+    const result = await contributionService.specialCollections(
+      q.year  ? Number(q.year)  : undefined,
+      q.month ? Number(q.month) : undefined,
+    );
+    return ok(res, result);
   }),
 
   // ──────────────────────────── Add single contribution ──────────────────────
@@ -41,7 +72,7 @@ export const contributionController = {
   // ─────────────────────────────────── List ──────────────────────────────────
 
   /**
-   * GET /contributions?year=&month=&status=&memberId=&unpaid=&page=&limit=
+   * GET /contributions?year=&month=&status=&type=&title=&memberId=&unpaid=&page=&limit=
    */
   list: asyncHandler(async (req, res) => {
     const { items, meta } = await contributionService.list(req.query);

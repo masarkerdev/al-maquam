@@ -8,6 +8,8 @@
  * │ Endpoint                                     │ Allowed roles            │
  * ├──────────────────────────────────────────────┼──────────────────────────┤
  * │ POST /generate                               │ STAFF                    │
+ * │ POST /generate-special                       │ ACCOUNTANT, SUPER_ADMIN  │
+ * │ GET  /special-collections                    │ STAFF                    │
  * │ GET  /monthly-report                         │ STAFF                    │
  * │ GET  /due-summary                            │ STAFF                    │
  * │ GET  /defaulters                             │ STAFF                    │
@@ -31,6 +33,8 @@ import { validate }                from '../../middleware/validate';
 import {
   addContributionSchema,
   generateSchema,
+  generateSpecialSchema,
+  specialCollectionsSchema,
   listContributionsSchema,
   contributionIdSchema,
   paySchema,
@@ -52,14 +56,37 @@ router.use(authGuard);
 
 /**
  * POST /contributions/generate
- * Bulk-create 5 000 BDT rows for all eligible active members.
- * Idempotent via the unique (member, year, month) DB constraint.
+ * Bulk-create 5 000 BDT MONTHLY rows for all eligible active members.
+ * Idempotent via the unique (member, year, month, title) DB constraint.
  */
 router.post(
   '/generate',
   requireStaff,
   validate(generateSchema),
   contributionController.generate,
+);
+
+/**
+ * POST /contributions/generate-special
+ * Bulk-create a SPECIAL collection (per-head amount + title) for all active members.
+ * ACCOUNTANT / SUPER_ADMIN only — a special collection charges every member.
+ */
+router.post(
+  '/generate-special',
+  rbacGuard(...APPROVERS),
+  validate(generateSpecialSchema),
+  contributionController.generateSpecial,
+);
+
+/**
+ * GET /contributions/special-collections?year=&month=
+ * All SPECIAL contributions grouped by collection, with progress totals.
+ */
+router.get(
+  '/special-collections',
+  requireStaff,
+  validate(specialCollectionsSchema),
+  contributionController.specialCollections,
 );
 
 /**

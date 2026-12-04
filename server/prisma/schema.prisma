@@ -38,6 +38,12 @@ enum ContributionStatus {
   WAIVED
 }
 
+/// MONTHLY = regular monthly চাঁদা · SPECIAL = one-off বিশেষ সংগ্রহ (e.g. ঈদ fund)
+enum ContributionType {
+  MONTHLY
+  SPECIAL
+}
+
 enum PaymentMethod {
   CASH
   BANK
@@ -184,12 +190,16 @@ model MemberProfile {
 
 // ------------------------------------------------------------
 //  CONTRIBUTION (one row per member per billing month)
+//  type = MONTHLY → regular চাঁদা (title = "")
+//  type = SPECIAL → বিশেষ সংগ্রহ   (title = collection name, e.g. "ডিসেম্বর বিশেষ সংগ্রহ")
 // ------------------------------------------------------------
 
 model Contribution {
   id          String             @id @default(uuid()) @db.Uuid
   periodYear  Int                @map("period_year")
   periodMonth Int                @map("period_month") // 1..12
+  type        ContributionType   @default(MONTHLY)
+  title       String             @default("") // SPECIAL: collection name · MONTHLY: ""
   amountDue   Decimal            @map("amount_due") @db.Decimal(12, 2)
   amountPaid  Decimal            @default(0) @map("amount_paid") @db.Decimal(12, 2)
   status      ContributionStatus @default(PENDING)
@@ -207,10 +217,13 @@ model Contribution {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@unique([memberId, periodYear, periodMonth], name: "uniq_member_period")
+  // title discriminates: MONTHLY ("") = one per member/month;
+  // SPECIAL (named) = one per member/month per collection name.
+  @@unique([memberId, periodYear, periodMonth, title], name: "uniq_member_period_title")
   @@index([periodYear, periodMonth])
   @@index([status])
   @@index([memberId])
+  @@index([type])
   @@map("contributions")
 }
 

@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, XCircle, Clock, CreditCard, Phone, Calendar } from 'lucide-react';
+import { CheckCircle2, Clock, CreditCard, Phone, Calendar, Gift } from 'lucide-react';
 import { apiClient } from '@/api/client';
-import { cn, formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
+import { formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
 import { MONTH_NAMES } from '@/lib/constants';
 
 interface PendingPayment {
   id: string;
   periodYear: number;
   periodMonth: number;
+  type?: 'MONTHLY' | 'SPECIAL';
+  title?: string;
   amountDue: number;
   amountPaid: number;
   paymentMethod?: string;
@@ -21,6 +23,11 @@ interface PendingPayment {
     fullName: string;
     phone: string;
   };
+}
+
+function periodLabel(p: PendingPayment) {
+  if (p.type === 'SPECIAL' && p.title) return p.title;
+  return `${MONTH_NAMES[p.periodMonth-1]} ${toBengaliDigits(p.periodYear)}`;
 }
 
 // ── Verify Modal ──────────────────────────────────────────────────────────────
@@ -71,8 +78,9 @@ function VerifyModal({ payment, onClose, onSuccess }: {
               <p className="font-semibold">{payment.member.fullName}</p>
               <span className="text-xs font-mono text-muted-foreground">{payment.member.membershipNo}</span>
             </div>
-            <p className="text-sm text-muted-foreground">
-              {MONTH_NAMES[payment.periodMonth-1]} {toBengaliDigits(payment.periodYear)}
+            <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+              {payment.type === 'SPECIAL' && <Gift className="h-3.5 w-3.5 text-primary" />}
+              {periodLabel(payment)}
             </p>
           </div>
 
@@ -89,7 +97,7 @@ function VerifyModal({ payment, onClose, onSuccess }: {
                 <span className="font-mono font-bold text-amber-800">{payment.referenceNo ?? '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">পরিমাণ</span>
+                <span className="text-muted-foreground">বকেয়া</span>
                 <span className="font-bold">{formatCurrency(payment.amountDue - payment.amountPaid)}</span>
               </div>
             </div>
@@ -154,15 +162,18 @@ export function PaymentRequestsPage() {
       const { data } = await apiClient.get('/contributions', {
         params: { status: 'PARTIAL', limit: '50' },
       });
-      // Filter only those submitted by members (have referenceNo)
-      return (data.data as PendingPayment[]).filter(c => c.referenceNo);
+      // Only member-submitted claims awaiting verification (not admin-recorded partials)
+      return (data.data as PendingPayment[]).filter(c => c.note?.includes('Member submitted payment'));
     },
     staleTime: 1000 * 30,
     refetchInterval: 1000 * 60,
   });
 
   const payments = data ?? [];
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['payment-requests'] });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['payment-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['contributions'] });
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -220,8 +231,8 @@ export function PaymentRequestsPage() {
                 {/* Details */}
                 <div className="grid grid-cols-2 gap-3 text-sm mb-4">
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {MONTH_NAMES[p.periodMonth-1]} {toBengaliDigits(p.periodYear)}
+                    {p.type === 'SPECIAL' ? <Gift className="h-3.5 w-3.5 text-primary" /> : <Calendar className="h-3.5 w-3.5" />}
+                    {periodLabel(p)}
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Phone className="h-3.5 w-3.5" />
