@@ -344,14 +344,45 @@ export const memberService = {
   async update(id: string, input: UpdateMemberInput) {
     await this.getById(id); // existence check
 
-    return prisma.memberProfile.update({
+    // Is this member linked to a login account? (to keep the login email in sync)
+    const profile = await prisma.memberProfile.findUnique({
       where: { id },
-      data:  {
-        ...input,
-        // Prisma won't accept undefined for scalar fields — strip them
-        ...(input.joinDate !== undefined ? { joinDate: input.joinDate } : {}),
-      },
-      select: CARD_SELECT,
+      select: { userId: true },
+    });
+
+    // When the profile email changes and the member has a login account, the
+    // login email must change too — otherwise they'd keep logging in with the old
+    // one. Pre-check that the new email isn't already used by another account.
+    const syncLoginEmail = input.email !== undefined && !!profile?.userId;
+    if (syncLoginEmail) {
+      const clash = await prisma.user.findFirst({
+        where: { email: input.email, id: { not: profile!.userId! } },
+        select: { id: true },
+      });
+      if (clash) {
+        throw AppError.conflict('এই ইমেলে আরেকটি অ্যাকাউন্ট আছে — ইমেল বদলানো গেল না');
+      }
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.memberProfile.update({
+        where: { id },
+        data:  {
+          ...input,
+          // Prisma won't accept undefined for scalar fields — strip them
+          ...(input.joinDate !== undefined ? { joinDate: input.joinDate } : {}),
+        },
+        select: CARD_SELECT,
+      });
+
+      if (syncLoginEmail) {
+        await tx.user.update({
+          where: { id: profile!.userId! },
+          data:  { email: input.email as string },
+        });
+      }
+
+      return updated;
     });
   },
 
