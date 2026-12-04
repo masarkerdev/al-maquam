@@ -203,6 +203,23 @@ export const contributionService = {
       },
     });
 
+    // Notify members with a published notice whenever new monthly চাঁদা is created.
+    if (result.count > 0) {
+      try {
+        await prisma.notice.create({
+          data: {
+            title:       `নতুন মাসিক চাঁদা — ${MONTH_NAMES[input.month - 1]} ${input.year}`,
+            body:        `${MONTH_NAMES[input.month - 1]} ${input.year} মাসের চাঁদা তৈরি হয়েছে — জনপ্রতি ৳${rate}। অনুগ্রহ করে ড্যাশবোর্ডের "বকেয়া চাঁদা" থেকে পরিশোধ করুন।`,
+            audience:    NoticeAudience.MEMBERS,
+            priority:    NoticePriority.NORMAL,
+            isPublished: true,
+            publishedAt: new Date(),
+            createdById: recordedById,
+          },
+        });
+      } catch { /* notice failure must not block generation */ }
+    }
+
     return {
       created:  result.count,
       skipped:  members.length - result.count,

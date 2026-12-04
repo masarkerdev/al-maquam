@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck, Plus, UserX, UserCheck, KeyRound, Trash2 } from 'lucide-react';
+import { ShieldCheck, Plus, UserX, UserCheck, KeyRound, Trash2, Eye, EyeOff } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { useAuthStore } from '@/store/auth.store';
 import { cn, formatDate, getInitials } from '@/lib/utils';
@@ -148,6 +148,7 @@ function ResetPasswordModal({ user, onClose, onSuccess }: {
   user: User; onClose: () => void; onSuccess: () => void;
 }) {
   const [password, setPassword] = useState('');
+  const [show,     setShow]     = useState(false);
   const [loading,  setLoading]  = useState(false);
   const [error,    setError]    = useState('');
 
@@ -180,10 +181,17 @@ function ResetPasswordModal({ user, onClose, onSuccess }: {
           {error && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">New Password *</label>
-            <input type="password"
-              className="w-full h-9 rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              placeholder="Min. 8 characters"
-              value={password} onChange={e => setPassword(e.target.value)} />
+            <div className="relative">
+              <input type={show ? 'text' : 'password'}
+                className="w-full h-9 rounded-lg border border-input bg-background px-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                placeholder="Min. 8 characters"
+                value={password} onChange={e => setPassword(e.target.value)} />
+              <button type="button" onClick={() => setShow(s => !s)}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                title={show ? 'লুকান' : 'দেখান'}>
+                {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <div className="flex gap-3">
             <button onClick={onClose}

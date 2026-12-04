@@ -121,7 +121,7 @@ export const dashboardService = {
     if (!profile) throw AppError.notFound('No member profile linked to this account');
 
     const now = new Date();
-    const [dues, history, notices, meetings] = await Promise.all([
+    const [dues, history, notices, meetings, contribAgg, donationAgg, expenseAgg] = await Promise.all([
       prisma.contribution.findMany({
         where: { memberId: profile.id, status: { in: [ContributionStatus.PENDING, ContributionStatus.PARTIAL] } },
         orderBy: [{ periodYear: 'desc' }, { periodMonth: 'desc' }],
@@ -145,9 +145,18 @@ export const dashboardService = {
         take: 5,
         orderBy: { scheduledAt: 'asc' },
       }),
+      // Foundation-wide totals (transparency view for members)
+      prisma.contribution.aggregate({ _sum: { amountPaid: true } }),
+      prisma.donation.aggregate({ _sum: { amount: true } }),
+      prisma.expense.aggregate({ _sum: { amount: true }, where: { status: { in: [ExpenseStatus.APPROVED, ExpenseStatus.PAID] } } }),
     ]);
 
     const outstanding = dues.reduce((sum, d) => sum + (num(d.amountDue) - num(d.amountPaid)), 0);
+
+    const contributionIncome = num(contribAgg._sum.amountPaid);
+    const donationIncome     = num(donationAgg._sum.amount);
+    const totalIncome        = contributionIncome + donationIncome;
+    const totalExpenses      = num(expenseAgg._sum.amount);
 
     return {
       profile: {
@@ -162,6 +171,13 @@ export const dashboardService = {
       paymentHistory: history,
       notices,
       upcomingMeetings: meetings,
+      foundation: {
+        contributionIncome,
+        donationIncome,
+        totalIncome,
+        totalExpenses,
+        netBalance: totalIncome - totalExpenses,
+      },
     };
   },
 };

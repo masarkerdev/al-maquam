@@ -16,6 +16,8 @@
  *   useMemberDue       → /contributions/member/:id/due  (enabled after profile loads)
  */
 import { useQueryClient }           from '@tanstack/react-query';
+import { Landmark, TrendingUp, TrendingDown } from 'lucide-react';
+import { formatCurrency }           from '@/lib/utils';
 import { useAuthStore }             from '@/store/auth.store';
 import { useMemberDashboard, useMemberDue } from '@/hooks/useMemberDashboard';
 import { MemberProfileCard }        from '@/components/member/MemberProfileCard';
@@ -82,6 +84,51 @@ export function MemberDashboardPage() {
           লাইভ
         </div>
       </div>
+
+      {/* ── Foundation funds (transparency for members) ──────────────────────── */}
+      {dashboard?.foundation && (
+        <div className="rounded-2xl border bg-gradient-to-br from-primary/10 to-primary/5 p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/15 text-primary shrink-0">
+              <Landmark className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                ফাউন্ডেশনের বর্তমান তহবিল
+              </p>
+              <p className="text-2xl font-bold text-foreground tabular-nums">
+                {formatCurrency(dashboard.foundation.netBalance)}
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="rounded-xl border bg-card/70 p-3">
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <TrendingUp className="h-3 w-3 text-emerald-600" />চাঁদা আদায়
+              </p>
+              <p className="text-sm font-semibold tabular-nums text-emerald-700">
+                {formatCurrency(dashboard.foundation.contributionIncome)}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card/70 p-3">
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <TrendingUp className="h-3 w-3 text-emerald-600" />অনুদান
+              </p>
+              <p className="text-sm font-semibold tabular-nums text-emerald-700">
+                {formatCurrency(dashboard.foundation.donationIncome)}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card/70 p-3 col-span-2 sm:col-span-1">
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <TrendingDown className="h-3 w-3 text-red-500" />মোট খরচ
+              </p>
+              <p className="text-sm font-semibold tabular-nums text-red-600">
+                {formatCurrency(dashboard.foundation.totalExpenses)}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Profile card ─────────────────────────────────────────────────────── */}
       {dashboard?.profile ? (
