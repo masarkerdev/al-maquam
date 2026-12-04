@@ -229,9 +229,20 @@ function EditMemberModal({ member, onClose, onSuccess }: {
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
-        ?.response?.data?.error?.message;
-      setError(msg ?? 'সদস্য আপডেট ব্যর্থ হয়েছে');
+      const e = (err as {
+        response?: { data?: { error?: {
+          message?: string;
+          details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] };
+        } } };
+      })?.response?.data?.error;
+      const detailMsgs: string[] = [];
+      if (e?.details) {
+        for (const arr of Object.values(e.details.fieldErrors ?? {})) {
+          if (Array.isArray(arr)) detailMsgs.push(...arr);
+        }
+        if (Array.isArray(e.details.formErrors)) detailMsgs.push(...e.details.formErrors);
+      }
+      setError(detailMsgs.filter(Boolean).join(', ') || e?.message || 'সদস্য আপডেট ব্যর্থ হয়েছে');
     } finally { setLoading(false); }
   };
 

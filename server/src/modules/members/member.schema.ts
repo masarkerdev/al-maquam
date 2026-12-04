@@ -7,9 +7,23 @@ import { MemberStatus } from '@prisma/client';
 
 // ── Shared field definitions ──────────────────────────────────────────────────
 
+/**
+ * Convert Bengali (০-৯) and Arabic-Indic digits to ASCII so phone numbers typed
+ * or already stored in Bengali (০১৬৮৫…) still validate and persist consistently.
+ */
+const toAsciiDigits = (v: unknown): unknown => {
+  if (typeof v !== 'string') return v;
+  return v
+    .replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d).toString())
+    .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString());
+};
+
 const membershipNo = z.string().min(1, 'Membership number is required').trim().toUpperCase();
 const fullName     = z.string().min(2, 'Full name must be at least 2 characters').trim();
-const phone        = z.string().min(11, 'Enter a valid phone number').regex(/^\+?[\d\s-]{11,15}$/, 'Invalid phone format');
+const phone        = z.preprocess(
+  toAsciiDigits,
+  z.string().min(11, 'Enter a valid phone number').regex(/^\+?[\d\s-]{11,15}$/, 'Invalid phone format'),
+);
 const email        = z.string().email('Invalid email').toLowerCase().trim().optional();
 const address      = z.string().trim().optional();
 const joinDate     = z.coerce.date();
