@@ -15,6 +15,7 @@
  *   useMemberDashboard → /dashboard/member
  *   useMemberDue       → /contributions/member/:id/due  (enabled after profile loads)
  */
+import { useQueryClient }           from '@tanstack/react-query';
 import { useAuthStore }             from '@/store/auth.store';
 import { useMemberDashboard, useMemberDue } from '@/hooks/useMemberDashboard';
 import { MemberProfileCard }        from '@/components/member/MemberProfileCard';
@@ -46,6 +47,14 @@ export function MemberDashboardPage() {
   const { user }                                = useAuthStore();
   const { data: dashboard, isLoading: dashLoad } = useMemberDashboard();
   const { data: due,       isLoading: dueLoad  } = useMemberDue(dashboard?.profile.id);
+  const queryClient = useQueryClient();
+
+  // After a member submits a payment, refetch so the "যাচাইয়ের অপেক্ষায়" status
+  // shows immediately without a manual page refresh.
+  const refreshMember = () => {
+    queryClient.invalidateQueries({ queryKey: ['dashboard', 'member'] });
+    queryClient.invalidateQueries({ queryKey: ['member-due'] });
+  };
 
   // User must be authenticated (guaranteed by ProtectedRoute)
   if (!user) return null;
@@ -106,6 +115,7 @@ export function MemberDashboardPage() {
         <DueContributionsList
           dues={dashboard?.dues ?? []}
           loading={dashLoad}
+          onSuccess={refreshMember}
         />
         <NoticeBoard
           notices={dashboard?.notices ?? []}
