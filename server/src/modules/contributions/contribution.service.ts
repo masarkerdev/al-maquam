@@ -1006,4 +1006,61 @@ export const contributionService = {
 
     return updated;
   },
+
+  /**
+   * Reject a member-submitted payment claim (reference not found / money never arrived).
+   * Reverts the row to its pre-submission state: clears the claimed reference,
+   * re-derives status from the (uncredited) amountPaid, and records the reason.
+   * amountPaid is never touched, so any previously-verified money is preserved.
+   */
+  async rejectSubmission(id: string, reason: string | undefined, userId: string) {
+    const current = await this.getById(id);
+
+    const isSubmission = (current.note ?? '').includes('Member submitted payment');
+    if (!isSubmission) {
+      throw AppError.conflict('এই চাঁদায় যাচাইয়ের অপেক্ষায় কোনো সদস্য-পেমেন্ট নেই');
+    }
+
+    const paid   = Number(current.amountPaid);
+    const due    = Number(current.amountDue);
+    const status = deriveStatus(paid, due); // PENDING if nothing credited yet, else PARTIAL
+
+    const updated = await prisma.contribution.update({
+      where: { id },
+      data: {
+        status,
+        referenceNo: null,
+        note: reason ? `[প্রত্যাখ্যাত] ${reason}` : '[প্রত্যাখ্যাত] পেমেন্ট যাচাইয়ে ব্যর্থ',
+        recordedById: userId,
+      },
+      include: { member: MEMBER_CARD },
+    });
+
+    await logActivity({
+      userId,
+      action:   ActivityAction.REJECT,
+      entity:   'Contribution',
+      entityId: id,
+      changes:  { event: 'payment-rejected', reason },
+    });
+
+    // Best-effort: let the member know their claim was not accepted.
+    try {
+      const member = await prisma.memberProfile.findUnique({
+        where: { id: current.memberId },
+        select: { fullName: true, email: true },
+      });
+      if (member?.email) {
+        const loginUrl = process.env.APP_URL ?? 'https://al-maqam-foundation.vercel.app';
+        sendMail({
+          to:      member.email,
+          subject: 'আল মাকাম — পেমেন্ট যাচাই হয়নি',
+          text:    `আপনার জমা দেওয়া পেমেন্টটি যাচাই করা যায়নি${reason ? ` (${reason})` : ''}। অনুগ্রহ করে সঠিক রেফারেন্স দিয়ে আবার চেষ্টা করুন: ${loginUrl}`,
+          html:    `<p>আপনার জমা দেওয়া পেমেন্টটি যাচাই করা যায়নি${reason ? ` — <strong>${reason}</strong>` : ''}।</p><p>অনুগ্রহ করে সঠিক রেফারেন্স দিয়ে আবার চেষ্টা করুন।</p><a href="${loginUrl}/dashboard">ড্যাশবোর্ডে যান →</a>`,
+        }).catch(() => {});
+      }
+    } catch { /* email failure must not block rejection */ }
+
+    return updated;
+  },
 };

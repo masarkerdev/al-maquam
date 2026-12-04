@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Clock, CreditCard, Phone, Calendar, Gift } from 'lucide-react';
+import { CheckCircle2, Clock, CreditCard, Phone, Calendar, Gift, XCircle } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
 import { MONTH_NAMES } from '@/lib/constants';
@@ -174,9 +174,85 @@ function VerifyModal({ payment, onClose, onSuccess }: {
   );
 }
 
+// ── Reject Modal ──────────────────────────────────────────────────────────────
+function RejectModal({ payment, onClose, onSuccess }: {
+  payment: PendingPayment;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [reason, setReason]   = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState('');
+
+  const handleReject = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await apiClient.post(`/contributions/${payment.id}/reject-payment`, {
+        reason: reason.trim() || undefined,
+      });
+      onSuccess();
+      onClose();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'প্রত্যাখ্যান ব্যর্থ হয়েছে');
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl animate-fade-in">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-lg font-semibold text-red-700">পেমেন্ট প্রত্যাখ্যান</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="rounded-xl bg-muted/30 p-4 text-sm space-y-1">
+            <p className="font-semibold">{payment.member.fullName}</p>
+            <p className="text-muted-foreground">{payment.member.membershipNo} · {periodLabel(payment)}</p>
+            <p className="text-muted-foreground">রেফারেন্স: <span className="font-mono">{payment.referenceNo ?? '—'}</span></p>
+          </div>
+
+          <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-700">
+            প্রত্যাখ্যান করলে এই অনুরোধটি তালিকা থেকে সরে যাবে আর চাঁদাটি আগের অবস্থায় ফিরে যাবে (জমা হওয়া টাকা অক্ষত থাকবে)। সদস্য ইমেইলে জানতে পারবে।
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">কারণ (ঐচ্ছিক)</label>
+            <textarea
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              rows={3}
+              placeholder="যেমন: রেফারেন্স নম্বর মেলেনি / টাকা আসেনি"
+              value={reason}
+              onChange={e => setReason(e.target.value)}
+            />
+          </div>
+
+          <div className="flex gap-3 pt-1">
+            <button onClick={onClose}
+              className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
+              বাতিল
+            </button>
+            <button onClick={handleReject} disabled={loading}
+              className="flex-1 rounded-xl bg-red-600 text-white py-2.5 text-sm font-semibold hover:bg-red-700 disabled:opacity-60">
+              {loading ? 'প্রক্রিয়াধীন…' : 'প্রত্যাখ্যান করুন'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function PaymentRequestsPage() {
-  const [selected, setSelected] = useState<PendingPayment | null>(null);
+  const [selected,   setSelected]   = useState<PendingPayment | null>(null);
+  const [rejectItem, setRejectItem] = useState<PendingPayment | null>(null);
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -295,6 +371,12 @@ export function PaymentRequestsPage() {
                   >
                     <CheckCircle2 className="h-4 w-4" />যাচাই ও অনুমোদন
                   </button>
+                  <button
+                    onClick={() => setRejectItem(p)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 text-red-700 px-4 py-2.5 text-sm font-semibold hover:bg-red-100 transition-colors"
+                  >
+                    <XCircle className="h-4 w-4" />প্রত্যাখ্যান
+                  </button>
                 </div>
 
                 <p className="text-xs text-muted-foreground mt-2 text-right">
@@ -311,6 +393,13 @@ export function PaymentRequestsPage() {
           payment={selected}
           onClose={() => setSelected(null)}
           onSuccess={() => { refresh(); setSelected(null); }}
+        />
+      )}
+      {rejectItem && (
+        <RejectModal
+          payment={rejectItem}
+          onClose={() => setRejectItem(null)}
+          onSuccess={() => { refresh(); setRejectItem(null); }}
         />
       )}
     </div>

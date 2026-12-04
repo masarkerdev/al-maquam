@@ -216,4 +216,17 @@ export const contributionController = {
     );
     ok(res, data, 'Payment submitted. Pending admin verification.');
   }),
+
+  /**
+   * POST /contributions/:id/reject-payment
+   * Reject a member-submitted payment claim with an optional reason.
+   */
+  rejectPayment: asyncHandler(async (req, res) => {
+    const data = await contributionService.rejectSubmission(
+      req.params.id,
+      req.body?.reason as string | undefined,
+      req.user!.id,
+    );
+    return ok(res, data, 'Payment request rejected');
+  }),
 };

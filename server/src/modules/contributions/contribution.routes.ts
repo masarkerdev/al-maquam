@@ -40,6 +40,7 @@ import {
   paySchema,
   updateContributionSchema,
   waiveSchema,
+  rejectPaymentSchema,
   monthlyReportSchema,
   dueSummarySchema,
   memberDueSchema,
@@ -193,6 +194,18 @@ router.post(
   '/:id/submit-payment',
   authGuard,
   contributionController.submitPayment,
+);
+
+/**
+ * POST /contributions/:id/reject-payment
+ * Reject a member-submitted payment claim (reverts it out of the review queue).
+ * STAFF only — same level as verifying a payment.
+ */
+router.post(
+  '/:id/reject-payment',
+  requireStaff,
+  validate(rejectPaymentSchema),
+  contributionController.rejectPayment,
 );
 
 export default router;

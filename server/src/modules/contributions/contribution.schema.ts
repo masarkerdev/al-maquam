@@ -138,6 +138,15 @@ export const waiveSchema = z.object({
   }),
 });
 
+// ── 6b. Reject a member-submitted payment ─────────────────────────────────────
+
+export const rejectPaymentSchema = z.object({
+  params: z.object({ id: uuidParam }),
+  body: z.object({
+    reason: z.string().trim().max(300).optional(),
+  }),
+});
+
 // ── 7. ID-only param routes ───────────────────────────────────────────────────
 
 export const contributionIdSchema = z.object({
