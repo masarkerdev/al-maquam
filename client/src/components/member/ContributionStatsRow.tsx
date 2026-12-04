@@ -2,7 +2,8 @@
  * Four contribution stat cards — Expected · Paid · Due · Rate
  * Derived from useMemberDue data (expectedTotal, totalPaid, outstanding).
  */
-import { TrendingUp, CheckCircle2, AlertTriangle, Target } from 'lucide-react';
+import { useState } from 'react';
+import { TrendingUp, TrendingDown, CheckCircle2, AlertTriangle, Target, Landmark } from 'lucide-react';
 import { cn, formatCurrency, toBengaliDigits } from '@/lib/utils';
 import type { MemberDueData, MemberDashboardData } from '@/types/dashboard.types';
 
@@ -109,6 +110,80 @@ function RateCard({ rate, loading }: { rate: number; loading?: boolean }) {
   );
 }
 
+// ── Foundation fund card (clickable → details modal) ───────────────────────────
+
+type Foundation = NonNullable<MemberDashboardData['foundation']>;
+
+function FoundationModal({ foundation, onClose }: { foundation: Foundation; onClose: () => void }) {
+  const rows = [
+    { label: 'চাঁদা আদায়', value: foundation.contributionIncome, cls: 'text-emerald-700', icon: TrendingUp },
+    { label: 'অনুদান',     value: foundation.donationIncome,     cls: 'text-emerald-700', icon: TrendingUp },
+    { label: 'মোট খরচ',    value: foundation.totalExpenses,      cls: 'text-red-600',     icon: TrendingDown },
+  ];
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl animate-fade-in">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            <Landmark className="h-5 w-5 text-primary" />ফাউন্ডেশনের তহবিল
+          </h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          <div className="rounded-xl bg-primary/10 p-4 text-center">
+            <p className="text-xs text-muted-foreground">বর্তমান তহবিল (নিট)</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums">{formatCurrency(foundation.netBalance)}</p>
+          </div>
+          <div className="space-y-2">
+            {rows.map(r => (
+              <div key={r.label} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <r.icon className={cn('h-3.5 w-3.5', r.cls)} />{r.label}
+                </span>
+                <span className={cn('font-semibold tabular-nums', r.cls)}>{formatCurrency(r.value)}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground text-center">
+            নিট তহবিল = (চাঁদা আদায় + অনুদান) − মোট খরচ
+          </p>
+          <button onClick={onClose} className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
+            বন্ধ
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FoundationFundCard({ foundation }: { foundation: Foundation }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="text-left rounded-xl border bg-card p-5 shadow-sm hover:shadow-md transition-shadow duration-200 border-t-2 border-t-primary"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              ফাউন্ডেশনের তহবিল
+            </p>
+            <p className="mt-2 text-xl font-bold truncate text-foreground">
+              {formatCurrency(foundation.netBalance)}
+            </p>
+            <p className="mt-1 text-xs text-primary">বিস্তারিত দেখুন →</p>
+          </div>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary shadow-sm">
+            <Landmark className="h-5 w-5" />
+          </div>
+        </div>
+      </button>
+      {open && <FoundationModal foundation={foundation} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 // ── Main export ───────────────────────────────────────────────────────────────
 
 interface Props {
@@ -124,8 +199,8 @@ export function ContributionStatsRow({ due, dashboard, dueLoading, dashLoading }
 
   if (loading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[1,2,3,4].map(i => <StatSkeleton key={i} />)}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {[1,2,3,4,5].map(i => <StatSkeleton key={i} />)}
       </div>
     );
   }
@@ -168,9 +243,10 @@ export function ContributionStatsRow({ due, dashboard, dueLoading, dashLoading }
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {cards.map(c => <StatCard key={c.label} {...c} />)}
       <RateCard rate={rate} />
+      {dashboard?.foundation && <FoundationFundCard foundation={dashboard.foundation} />}
     </div>
   );
 }
