@@ -1,5 +1,6 @@
 /**
  * Generic sortable data table for all report pages.
+ * Mobile: horizontal scroll (table keeps its columns, swipe sideways).
  */
 import { useState, useMemo } from 'react';
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
@@ -30,7 +31,7 @@ function SortIcon({ dir }: { dir: 'asc' | 'desc' | null }) {
 }
 
 export function ReportTable<T extends Record<string,unknown>>({
-  columns, rows, loading, emptyMsg = 'No data', stickyHeader, rowKey,
+  columns, rows, loading, emptyMsg = 'কোনো তথ্য নেই', stickyHeader, rowKey,
 }: Props<T>) {
   const [sortKey, setSortKey]   = useState<string | null>(null);
   const [sortDir, setSortDir]   = useState<'asc' | 'desc'>('asc');
@@ -55,12 +56,12 @@ export function ReportTable<T extends Record<string,unknown>>({
 
   if (loading) {
     return (
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="overflow-x-auto scrollbar-thin rounded-xl border -webkit-overflow-scrolling-touch">
         <table className="min-w-full text-sm">
           <thead>
             <tr className="bg-muted/40">
               {columns.map(c => (
-                <th key={c.key} className="px-4 py-3">
+                <th key={c.key} className="px-3 sm:px-4 py-3">
                   <div className="h-3.5 w-20 rounded bg-muted animate-pulse" />
                 </th>
               ))}
@@ -70,7 +71,7 @@ export function ReportTable<T extends Record<string,unknown>>({
             {Array.from({ length: 8 }).map((_, i) => (
               <tr key={i} className="border-t">
                 {columns.map(c => (
-                  <td key={c.key} className="px-4 py-3">
+                  <td key={c.key} className="px-3 sm:px-4 py-3">
                     <div className="h-3 w-full rounded bg-muted animate-pulse"
                          style={{ animationDelay: `${i * 40}ms` }} />
                   </td>
@@ -84,7 +85,8 @@ export function ReportTable<T extends Record<string,unknown>>({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border">
+    <div className="overflow-x-auto scrollbar-thin rounded-xl border"
+         style={{ WebkitOverflowScrolling: 'touch' }}>
       <table className="min-w-full text-sm">
         <thead className={cn(stickyHeader && 'sticky top-0 z-10')}>
           <tr className="bg-slate-800 text-white">
@@ -92,7 +94,7 @@ export function ReportTable<T extends Record<string,unknown>>({
               <th
                 key={c.key}
                 className={cn(
-                  'px-4 py-3 font-semibold text-xs uppercase tracking-wide whitespace-nowrap',
+                  'px-3 sm:px-4 py-3 font-semibold text-xs uppercase tracking-wide whitespace-nowrap',
                   c.align === 'right' ? 'text-right' : c.align === 'center' ? 'text-center' : 'text-left',
                   c.sortable !== false && 'cursor-pointer hover:bg-slate-700 select-none',
                   c.width,
@@ -126,7 +128,7 @@ export function ReportTable<T extends Record<string,unknown>>({
               {columns.map(c => (
                 <td
                   key={c.key}
-                  className={cn('px-4 py-2.5 text-xs',
+                  className={cn('px-3 sm:px-4 py-2.5 text-xs whitespace-nowrap',
                     c.align === 'right' ? 'text-right tabular-nums' :
                     c.align === 'center' ? 'text-center' : 'text-left')}
                 >
