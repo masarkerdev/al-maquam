@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { CreditCard, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, Search } from 'lucide-react';
+import { CreditCard, Plus, RefreshCw, AlertCircle, CheckCircle2, Clock, Search, Pencil, Trash2 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { generateReceipt } from '@/utils/pdfExport';
 import { cn, formatCurrency, formatDate, toBengaliDigits } from '@/lib/utils';
 import { MONTH_NAMES, statusLabel } from '@/lib/constants';
+import { useAuthStore } from '@/store/auth.store';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface Contribution {
@@ -141,6 +142,77 @@ function PayModal({ contribution, onClose, onSuccess }: {
   );
 }
 
+// ── Edit Contribution Modal (fix a wrong amount) ──────────────────────────────
+function EditContributionModal({ contribution, onClose, onSuccess }: {
+  contribution: Contribution;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [amount, setAmount]   = useState(contribution.amountDue);
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState('');
+
+  const handleSave = async () => {
+    setError('');
+    if (amount <= 0) { setError('পরিমাণ ০ এর বেশি হতে হবে'); return; }
+    setLoading(true);
+    try {
+      await apiClient.patch(`/contributions/${contribution.id}`, { amountDue: amount });
+      onSuccess();
+      onClose();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setError(msg ?? 'সম্পাদনা ব্যর্থ হয়েছে');
+    } finally { setLoading(false); }
+  };
+
+  const inputCls = "w-full h-10 rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+
+  return (
+    <div className="fixed inset-0 z-[55] flex items-center justify-center bg-black/50 p-4">
+      <div className="w-full max-w-sm rounded-2xl bg-card shadow-xl animate-fade-in">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="text-lg font-semibold">চাঁদার অঙ্ক সম্পাদনা</h2>
+          <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
+        </div>
+        <div className="p-6 space-y-4">
+          {/* Member + period (read-only) */}
+          <div className="rounded-xl bg-muted/30 p-4 space-y-1 text-sm">
+            <p className="font-semibold">{contribution.member.fullName}</p>
+            <p className="text-muted-foreground">{contribution.member.membershipNo}</p>
+            <p className="text-muted-foreground">
+              {MONTH_NAMES[contribution.periodMonth - 1]} {toBengaliDigits(contribution.periodYear)}
+            </p>
+          </div>
+
+          {error && (
+            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground">নির্ধারিত অঙ্ক (৳) *</label>
+            <input type="number" min="1" className={inputCls}
+              value={amount} onChange={e => setAmount(Number(e.target.value))} />
+            <p className="text-[11px] text-muted-foreground">
+              ভুল অঙ্ক দিয়ে তৈরি হয়ে থাকলে এখানে ঠিক করুন। পরিশোধিত টাকা অনুযায়ী অবস্থা নিজে থেকেই আপডেট হবে।
+            </p>
+          </div>
+
+          <div className="flex gap-3 pt-1">
+            <button onClick={onClose}
+              className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">বাতিল</button>
+            <button onClick={handleSave} disabled={loading}
+              className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
+              {loading ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Generate Modal ────────────────────────────────────────────────────────────
 function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
   const now = new Date();
@@ -263,16 +335,21 @@ function GenerateModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
 
 
 // ── Payment Detail Modal (shows member submitted reference) ──────────────────
-function PaymentDetailModal({ contribution, onClose, onPay }: {
+function PaymentDetailModal({ contribution, onClose, onPay, onEdit, onDelete, canEdit, canDelete }: {
   contribution: Contribution;
   onClose: () => void;
   onPay: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const isPending = contribution.note?.includes('Member submitted payment');
+  const canRemove = canDelete && contribution.status !== 'PAID';
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in">
-        <div className="flex items-center justify-between border-b px-6 py-4">
+      <div className="w-full max-w-md rounded-2xl bg-card shadow-xl animate-fade-in max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b px-6 py-4 sticky top-0 bg-card">
           <h2 className="text-lg font-semibold">চাঁদার বিস্তারিত</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground text-xl">✕</button>
         </div>
@@ -309,18 +386,36 @@ function PaymentDetailModal({ contribution, onClose, onPay }: {
             </div>
           )}
 
-          <div className="flex gap-3">
-            <button onClick={onClose}
-              className="flex-1 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
-              বন্ধ
+          {/* Verify & Pay */}
+          {(contribution.status === 'PENDING' || contribution.status === 'PARTIAL') && (
+            <button onClick={() => { onClose(); onPay(); }}
+              className="w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90">
+              ✓ যাচাই ও পেমেন্ট
             </button>
-            {(contribution.status === 'PENDING' || contribution.status === 'PARTIAL') && (
-              <button onClick={() => { onClose(); onPay(); }}
-                className="flex-1 rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90">
-                ✓ যাচাই ও পেমেন্ট
-              </button>
-            )}
-          </div>
+          )}
+
+          {/* Admin corrections */}
+          {(canEdit || canRemove) && (
+            <div className="flex gap-2 pt-1 border-t">
+              {canEdit && (
+                <button onClick={onEdit}
+                  className="flex-1 mt-3 flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
+                  <Pencil className="h-3.5 w-3.5" />অঙ্ক সম্পাদনা
+                </button>
+              )}
+              {canRemove && (
+                <button onClick={onDelete}
+                  className="flex-1 mt-3 flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 text-red-700 py-2.5 text-sm font-medium hover:bg-red-100">
+                  <Trash2 className="h-3.5 w-3.5" />চাঁদা মুছুন
+                </button>
+              )}
+            </div>
+          )}
+
+          <button onClick={onClose}
+            className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">
+            বন্ধ
+          </button>
         </div>
       </div>
     </div>
@@ -330,6 +425,10 @@ function PaymentDetailModal({ contribution, onClose, onPay }: {
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function ContributionsPage() {
   const now = new Date();
+  const { user } = useAuthStore();
+  const isApprover   = user?.role === 'SUPER_ADMIN' || user?.role === 'ACCOUNTANT';
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+
   const [year,    setYear]    = useState(now.getFullYear());
   const [month,   setMonth]   = useState(now.getMonth() + 1);
   const [status,  setStatus]  = useState('');
@@ -338,6 +437,7 @@ export function ContributionsPage() {
   const [showGen, setShowGen] = useState(false);
   const [payItem,    setPayItem]    = useState<Contribution | null>(null);
   const [detailItem, setDetailItem] = useState<Contribution | null>(null);
+  const [editItem,   setEditItem]   = useState<Contribution | null>(null);
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -356,6 +456,17 @@ export function ContributionsPage() {
   const meta = data?.meta;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['contributions'] });
+
+  const handleDelete = async (c: Contribution) => {
+    if (!confirm(`${c.member.fullName} এর ${MONTH_NAMES[c.periodMonth-1]} মাসের চাঁদাটি মুছবেন?\n\nভুল করে তৈরি হলে মুছে আবার তৈরি করতে পারবেন।`)) return;
+    try {
+      await apiClient.delete(`/contributions/${c.id}`);
+      refresh();
+      setDetailItem(null);
+    } catch (err: unknown) {
+      alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'মুছতে ব্যর্থ হয়েছে');
+    }
+  };
 
   // Summary counts
   const paid    = contributions.filter(c => c.status === 'PAID').length;
@@ -396,8 +507,8 @@ export function ContributionsPage() {
               {p.label}: {toBengaliDigits(p.count)}
             </span>
           ))}
-          <span className="ml-auto text-xs text-muted-foreground italic">
-            💡 সদস্যরা নিজেদের ড্যাশবোর্ড থেকে পেমেন্ট জমা দিতে পারে
+          <span className="ml-auto text-xs text-muted-foreground italic hidden sm:inline">
+            💡 সারিতে ট্যাপ করে অঙ্ক সম্পাদনা বা মুছে ফেলা যায়
           </span>
         </div>
       )}
@@ -440,7 +551,7 @@ export function ContributionsPage() {
         </div>
       ) : (
         <>
-          <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
+          <div className="rounded-xl border bg-card overflow-x-auto shadow-sm">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
@@ -462,32 +573,46 @@ export function ContributionsPage() {
                         <p className="font-medium">{c.member.fullName}</p>
                         <p className="text-xs text-muted-foreground font-mono">{c.member.membershipNo}</p>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
+                      <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                         {MONTH_NAMES[c.periodMonth-1]} {toBengaliDigits(c.periodYear)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums font-medium">
+                      <td className="px-4 py-3 text-right tabular-nums font-medium whitespace-nowrap">
                         {formatCurrency(c.amountDue)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
+                      <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
                         <span className={c.amountPaid > 0 ? 'text-emerald-700 font-semibold' : 'text-muted-foreground'}>
                           {formatCurrency(c.amountPaid)}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold', cfg.cls)}>
+                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold whitespace-nowrap', cfg.cls)}>
                           <Icon className="h-3 w-3" />{cfg.label}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        {(c.status === 'PENDING' || c.status === 'PARTIAL') && (
-                          <button onClick={(e) => { e.stopPropagation(); setPayItem(c); }}
-                            className="rounded-lg bg-primary/10 text-primary px-3 py-1 text-xs font-semibold hover:bg-primary/20 transition-colors">
-                            দিন
-                          </button>
-                        )}
-                        {c.status === 'PAID' && c.paidAt && (
-                          <span className="text-xs text-muted-foreground">{formatDate(c.paidAt)}</span>
-                        )}
+                        <div className="flex items-center justify-center gap-1" onClick={ev => ev.stopPropagation()}>
+                          {(c.status === 'PENDING' || c.status === 'PARTIAL') && (
+                            <button onClick={() => setPayItem(c)}
+                              className="rounded-lg bg-primary/10 text-primary px-3 py-1 text-xs font-semibold hover:bg-primary/20 transition-colors">
+                              দিন
+                            </button>
+                          )}
+                          {isApprover && (
+                            <button onClick={() => setEditItem(c)} title="অঙ্ক সম্পাদনা"
+                              className="rounded-lg bg-slate-100 text-slate-700 p-1.5 hover:bg-slate-200 transition-colors">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {isSuperAdmin && c.status !== 'PAID' && (
+                            <button onClick={() => handleDelete(c)} title="মুছুন"
+                              className="rounded-lg bg-red-50 text-red-600 p-1.5 hover:bg-red-100 transition-colors">
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {c.status === 'PAID' && !isApprover && c.paidAt && (
+                            <span className="text-xs text-muted-foreground">{formatDate(c.paidAt)}</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -512,7 +637,18 @@ export function ContributionsPage() {
       {/* Modals */}
       {showGen && <GenerateModal onClose={()=>setShowGen(false)} onSuccess={refresh} />}
       {payItem    && <PayModal contribution={payItem} onClose={()=>setPayItem(null)} onSuccess={refresh} />}
-      {detailItem && <PaymentDetailModal contribution={detailItem} onClose={()=>setDetailItem(null)} onPay={()=>{ setPayItem(detailItem); setDetailItem(null); }} />}
+      {editItem   && <EditContributionModal contribution={editItem} onClose={()=>setEditItem(null)} onSuccess={refresh} />}
+      {detailItem && (
+        <PaymentDetailModal
+          contribution={detailItem}
+          canEdit={isApprover}
+          canDelete={isSuperAdmin}
+          onClose={()=>setDetailItem(null)}
+          onPay={()=>{ setPayItem(detailItem); setDetailItem(null); }}
+          onEdit={()=>{ setEditItem(detailItem); setDetailItem(null); }}
+          onDelete={()=>{ handleDelete(detailItem); }}
+        />
+      )}
     </div>
   );
 }
