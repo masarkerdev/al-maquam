@@ -124,6 +124,68 @@ function AddExpenseModal({ onClose, onSuccess }: { onClose: () => void; onSucces
   );
 }
 
+// ── Mobile card (shown on small screens instead of the table) ──────────────────
+function ExpenseMobileCard({ e, isApprover, onSelect, onApprove, onReject, onMarkPaid }: {
+  e: Expense;
+  isApprover: boolean;
+  onSelect: () => void;
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+  onMarkPaid: (id: string) => void;
+}) {
+  const cfg  = STATUS_CONFIG[e.status];
+  const Icon = cfg.icon;
+
+  return (
+    <div onClick={onSelect}
+      className="rounded-xl border bg-card p-4 shadow-sm active:bg-muted/30 transition-colors">
+      {/* Title + status */}
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-semibold text-foreground leading-snug">{e.title}</p>
+        <span className={cn('shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold', cfg.cls)}>
+          <Icon className="h-3 w-3" />{cfg.label}
+        </span>
+      </div>
+
+      {/* Category + date */}
+      <div className="mt-2 flex items-center gap-2 flex-wrap">
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium">
+          {CAT_LABELS[e.category] ?? e.category}
+        </span>
+        <span className="text-xs text-muted-foreground">{formatDate(e.expenseDate)}</span>
+      </div>
+
+      {/* Amount */}
+      <div className="mt-3 flex items-center justify-between border-t pt-3">
+        <span className="text-xs text-muted-foreground">পরিমাণ</span>
+        <span className="text-base font-bold text-red-700 tabular-nums">{formatCurrency(e.amount)}</span>
+      </div>
+
+      {/* Actions */}
+      {isApprover && e.status === 'PENDING' && (
+        <div className="mt-3 flex gap-2" onClick={ev => ev.stopPropagation()}>
+          <button onClick={() => onApprove(e.id)}
+            className="flex-1 rounded-lg bg-emerald-100 text-emerald-700 py-2 text-xs font-semibold hover:bg-emerald-200">
+            ✓ অনুমোদন
+          </button>
+          <button onClick={() => onReject(e.id)}
+            className="flex-1 rounded-lg bg-red-100 text-red-700 py-2 text-xs font-semibold hover:bg-red-200">
+            ✕ প্রত্যাখ্যান
+          </button>
+        </div>
+      )}
+      {isApprover && e.status === 'APPROVED' && (
+        <div className="mt-3" onClick={ev => ev.stopPropagation()}>
+          <button onClick={() => onMarkPaid(e.id)}
+            className="w-full rounded-lg bg-blue-100 text-blue-700 py-2 text-xs font-semibold hover:bg-blue-200">
+            পরিশোধিত করুন
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export function ExpensesPage() {
   const { user } = useAuthStore();
@@ -173,7 +235,7 @@ export function ExpensesPage() {
     catch (err: unknown) { alert((err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'ব্যর্থ হয়েছে'); }
   };
 
-  const selectCls = "h-9 rounded-xl border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
+  const selectCls = "h-9 flex-1 sm:flex-none rounded-xl border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -204,7 +266,7 @@ export function ExpensesPage() {
         </select>
       </div>
 
-      {/* Table */}
+      {/* Table / Cards */}
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({length:8}).map((_,i) => <div key={i} className="h-16 rounded-xl border bg-muted animate-pulse" />)}
@@ -221,7 +283,8 @@ export function ExpensesPage() {
         </div>
       ) : (
         <>
-          <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
+          {/* ── Desktop table (md and up) ── */}
+          <div className="hidden md:block rounded-xl border bg-card overflow-x-auto shadow-sm">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="bg-slate-800 text-white">
@@ -233,7 +296,7 @@ export function ExpensesPage() {
                     { h: 'অবস্থা',    align: 'text-center' },
                     { h: 'অ্যাকশন',  align: 'text-center' },
                   ].map(({ h, align }) => (
-                    <th key={h} className={cn('px-4 py-3 text-xs font-semibold uppercase tracking-wide', align)}>
+                    <th key={h} className={cn('px-4 py-3 text-xs font-semibold uppercase tracking-wide whitespace-nowrap', align)}>
                       {h}
                     </th>
                   ))}
@@ -249,16 +312,16 @@ export function ExpensesPage() {
                       className={cn('transition-colors hover:bg-muted/30 cursor-pointer', i%2===0?'bg-background':'bg-slate-50/50')}>
                       <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(e.expenseDate)}</td>
                       <td className="px-4 py-3">
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
                           {CAT_LABELS[e.category] ?? e.category}
                         </span>
                       </td>
                       <td className="px-4 py-3 font-medium">{e.title}</td>
-                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-red-700">
+                      <td className="px-4 py-3 text-right tabular-nums font-semibold text-red-700 whitespace-nowrap">
                         {formatCurrency(e.amount)}
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold', cfg.cls)}>
+                        <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold whitespace-nowrap', cfg.cls)}>
                           <Icon className="h-3 w-3" />{cfg.label}
                         </span>
                       </td>
@@ -266,18 +329,18 @@ export function ExpensesPage() {
                         {isApprover && e.status === 'PENDING' && (
                           <div className="flex justify-center gap-1" onClick={ev => ev.stopPropagation()}>
                             <button onClick={() => handleApprove(e.id)}
-                              className="rounded-lg bg-emerald-100 text-emerald-700 px-2 py-1 text-xs font-semibold hover:bg-emerald-200">
+                              className="rounded-lg bg-emerald-100 text-emerald-700 px-2 py-1 text-xs font-semibold hover:bg-emerald-200 whitespace-nowrap">
                               ✓ অনুমোদন
                             </button>
                             <button onClick={() => handleReject(e.id)}
-                              className="rounded-lg bg-red-100 text-red-700 px-2 py-1 text-xs font-semibold hover:bg-red-200">
+                              className="rounded-lg bg-red-100 text-red-700 px-2 py-1 text-xs font-semibold hover:bg-red-200 whitespace-nowrap">
                               ✕ প্রত্যাখ্যান
                             </button>
                           </div>
                         )}
                         {isApprover && e.status === 'APPROVED' && (
                           <button onClick={ev => { ev.stopPropagation(); handleMarkPaid(e.id); }}
-                            className="rounded-lg bg-blue-100 text-blue-700 px-2 py-1 text-xs font-semibold hover:bg-blue-200">
+                            className="rounded-lg bg-blue-100 text-blue-700 px-2 py-1 text-xs font-semibold hover:bg-blue-200 whitespace-nowrap">
                             পরিশোধিত করুন
                           </button>
                         )}
@@ -287,6 +350,21 @@ export function ExpensesPage() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          {/* ── Mobile cards (below md) ── */}
+          <div className="md:hidden space-y-3">
+            {expenses.map(e => (
+              <ExpenseMobileCard
+                key={e.id}
+                e={e}
+                isApprover={isApprover}
+                onSelect={() => setSelected(e)}
+                onApprove={handleApprove}
+                onReject={handleReject}
+                onMarkPaid={handleMarkPaid}
+              />
+            ))}
           </div>
 
           {meta && meta.totalPages > 1 && (
@@ -320,12 +398,33 @@ export function ExpensesPage() {
                   { label: 'অনুরোধকারী', value: selected.requestedBy?.email ?? '—' },
                   { label: 'বিবরণ',     value: selected.description || '—' },
                 ].map(({ label, value }) => (
-                  <div key={label} className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{label}</span>
-                    <span className="font-medium text-right max-w-[60%]">{value}</span>
+                  <div key={label} className="flex justify-between text-sm gap-3">
+                    <span className="text-muted-foreground shrink-0">{label}</span>
+                    <span className="font-medium text-right break-words">{value}</span>
                   </div>
                 ))}
               </div>
+
+              {/* Approve / Reject / Mark paid inside detail too */}
+              {isApprover && selected.status === 'PENDING' && (
+                <div className="flex gap-2">
+                  <button onClick={() => handleApprove(selected.id)}
+                    className="flex-1 rounded-xl bg-emerald-100 text-emerald-700 py-2.5 text-sm font-semibold hover:bg-emerald-200">
+                    ✓ অনুমোদন
+                  </button>
+                  <button onClick={() => handleReject(selected.id)}
+                    className="flex-1 rounded-xl bg-red-100 text-red-700 py-2.5 text-sm font-semibold hover:bg-red-200">
+                    ✕ প্রত্যাখ্যান
+                  </button>
+                </div>
+              )}
+              {isApprover && selected.status === 'APPROVED' && (
+                <button onClick={() => handleMarkPaid(selected.id)}
+                  className="w-full rounded-xl bg-blue-100 text-blue-700 py-2.5 text-sm font-semibold hover:bg-blue-200">
+                  পরিশোধিত করুন
+                </button>
+              )}
+
               <button onClick={() => setSelected(null)}
                 className="w-full rounded-xl border py-2.5 text-sm font-medium hover:bg-muted">বন্ধ</button>
               <button onClick={() => handleDelete(selected.id)}
