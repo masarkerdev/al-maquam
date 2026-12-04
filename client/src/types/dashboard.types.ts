@@ -183,6 +183,13 @@ export interface MemberDashboardData {
   paymentHistory:  MemberContribution[];   // last 12 PAID
   notices:         MemberNotice[];
   upcomingMeetings: MemberMeeting[];
+  foundation?: {
+    contributionIncome: number;
+    donationIncome:     number;
+    totalIncome:        number;
+    totalExpenses:      number;
+    netBalance:         number;
+  };
 }
 
 export interface MemberDueData {
