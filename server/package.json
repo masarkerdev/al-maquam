@@ -1,7 +1,7 @@
 {
   "name": "al-maqam-server",
   "version": "1.0.0",
-  "description": "Al Maqam Foundation Management System \u2014 backend API",
+  "description": "Al Maqam Foundation Management System — backend API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -53,6 +53,6 @@
     "typescript": "^5.7.2"
   },
   "engines": {
-    "node": "20.x"
+    "node": "22.x"
   }
 }
