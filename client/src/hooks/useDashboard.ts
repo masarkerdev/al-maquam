@@ -24,6 +24,10 @@ export function useAdminDashboard() {
     queryKey: ['dashboard', 'admin'],
     queryFn:  async () => { const { data } = await dashboardApi.getAdmin(); return data.data; },
     staleTime: 1000 * 60 * 2,
+    // Refetch whenever the admin opens the dashboard, so figures stay current
+    // after recording/approving payments elsewhere (cached data shows instantly
+    // while fresh data loads in the background).
+    refetchOnMount: 'always',
   });
 }
 
@@ -32,6 +36,7 @@ export function useMemberStats() {
     queryKey: ['members', 'stats'],
     queryFn:  async () => { const { data } = await dashboardApi.getMemberStats(); return data.data; },
     staleTime: 1000 * 60 * 5,
+    refetchOnMount: 'always',
   });
 }
 
@@ -40,6 +45,7 @@ export function useFinancialSummary() {
     queryKey: ['reports', 'financial-summary'],
     queryFn:  async () => { const { data } = await dashboardApi.getFinancialSummary(); return data.data; },
     staleTime: 1000 * 60 * 5,
+    refetchOnMount: 'always',
   });
 }
 
@@ -50,6 +56,7 @@ export function useMonthlyMatrix(year: number) {
     queryKey: ['dashboard', 'monthly-matrix', year],
     queryFn:  async () => { const { data } = await dashboardApi.getMonthlyMatrix(year); return data.data; },
     staleTime: 1000 * 60 * 5,
+    refetchOnMount: 'always',
   });
 }
 

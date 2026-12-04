@@ -18,6 +18,7 @@ export function useMemberDashboard() {
       return data.data;
     },
     staleTime: 1000 * 60 * 2, // 2 min
+    refetchOnMount: 'always', // fresh data each time the dashboard opens
     retry: 1,
   });
 }
