@@ -456,24 +456,68 @@ export function LandingPage() {
       </section>
 
       {/* ── About ──────────────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-4xl px-4 py-14 text-center sm:px-6">
-        <h2 className="text-2xl font-bold sm:text-3xl">আমাদের সম্পর্কে</h2>
-        <p className="mx-auto mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground">
-          আল মাক্বাম সমিতি হলো আল মাক্বাম ফাউন্ডেশনের একটি সম্মিলিত সঞ্চয় ও
-          বিনিয়োগমূলক উদ্যোগ। ১লা জানুয়ারি ২০২৬ সালে ৮ জন প্রতিষ্ঠাকালীন
-          নির্বাহী সদস্যের হাত ধরে আল মাক্বাম ফাউন্ডেশনের যাত্রা শুরু হয়।
-          অলুয়া সরকার বাড়ির সদস্যদের দ্বারা পরিচালিত এই সংগঠনের মূল লক্ষ্য হলো
-          পারস্পরিক সহযোগিতা, নিয়মিত সঞ্চয় এবং পরিকল্পিত বিনিয়োগের মাধ্যমে
-          সদস্যদের সম্মিলিত আর্থিক সমৃদ্ধি নিশ্চিত করা। এই উদ্যোগের আওতায়
-          প্রত্যেক সদস্য নিয়মিত মাসিক চাঁদা জমা করেন। সদস্যদের ক্ষুদ্র ক্ষুদ্র
-          সঞ্চয়ে গড়ে ওঠা সম্মিলিত তহবিল সম্পূর্ণ স্বচ্ছতা ও জবাবদিহিতার
-          ভিত্তিতে ব্যবসা পরিচালনা, জমি ক্রয় এবং আবাসিক ভবন নির্মাণসহ বিভিন্ন
-          লাভজনক খাতে বিনিয়োগ করা হয়। আমাদের মূল দর্শন হলো— একতার শক্তি ও
-          নিয়মিত সঞ্চয়ই পারে একটি সমৃদ্ধ ভবিষ্যৎ গড়তে। আমরা বিশ্বাস করি, ছোট
-          ছোট সঞ্চয় একত্রিত হলে তা একসময় বড় সম্পদে পরিণত হয়। আর সেই সম্পদের
-          সুফল ভোগ করেন সংগঠনের প্রতিটি সদস্য। আমাদের অঙ্গীকার— ঐক্য, সঞ্চয়,
-          স্বচ্ছতা ও সম্মিলিত সমৃদ্ধি।
-        </p>
+      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold sm:text-3xl">আমাদের সম্পর্কে</h2>
+          <p className="mt-2 text-sm font-semibold text-brand-dark">
+            আল মাক্বাম ফাউন্ডেশনের একটি মহৎ উদ্যোগ
+          </p>
+        </div>
+
+        {/* প্রতিষ্ঠা তথ্য */}
+        <div className="mx-auto mt-7 grid max-w-3xl gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-border bg-card p-4 text-center shadow-sm">
+            <p className="text-lg font-bold text-brand-dark">
+              ১ জানুয়ারি ২০২৬
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">প্রতিষ্ঠা</p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4 text-center shadow-sm">
+            <p className="text-lg font-bold text-brand-dark">৮ জন</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              প্রতিষ্ঠাতা নির্বাহী সদস্য
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4 text-center shadow-sm">
+            <p className="text-lg font-bold text-brand-dark">
+              অলুয়া সরকার বাড়ি
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">পরিচালনায়</p>
+          </div>
+        </div>
+
+        {/* বিস্তারিত */}
+        <div className="mx-auto mt-8 max-w-4xl space-y-4 text-base leading-relaxed text-muted-foreground">
+          <p>
+            আল মাক্বাম সমিতি হলো আল মাক্বাম ফাউন্ডেশনের একটি সম্মিলিত সঞ্চয় ও
+            বিনিয়োগমূলক উদ্যোগ। ১লা জানুয়ারি ২০২৬ সালে ৮ জন প্রতিষ্ঠাকালীন
+            নির্বাহী সদস্যের হাত ধরে আল মাক্বাম ফাউন্ডেশনের যাত্রা শুরু হয়।
+          </p>
+          <p>
+            অলুয়া সরকার বাড়ির সদস্যদের দ্বারা পরিচালিত এই সংগঠনের মূল লক্ষ্য
+            হলো পারস্পরিক সহযোগিতা, নিয়মিত সঞ্চয় এবং পরিকল্পিত বিনিয়োগের
+            মাধ্যমে সদস্যদের সম্মিলিত আর্থিক সমৃদ্ধি নিশ্চিত করা।
+          </p>
+          <p>
+            এই উদ্যোগের আওতায় প্রত্যেক সদস্য নিয়মিত মাসিক চাঁদা জমা করেন।
+            সদস্যদের ক্ষুদ্র ক্ষুদ্র সঞ্চয়ে গড়ে ওঠা সম্মিলিত তহবিল সম্পূর্ণ
+            স্বচ্ছতা ও জবাবদিহিতার ভিত্তিতে ব্যবসা পরিচালনা, জমি ক্রয় এবং
+            আবাসিক ভবন নির্মাণসহ বিভিন্ন লাভজনক খাতে বিনিয়োগ করা হয়।
+          </p>
+          <p>
+            আমাদের মূল দর্শন হলো— একতার শক্তি ও নিয়মিত সঞ্চয়ই পারে একটি সমৃদ্ধ
+            ভবিষ্যৎ গড়তে। আমরা বিশ্বাস করি, ছোট ছোট সঞ্চয় একত্রিত হলে তা
+            একসময় বড় সম্পদে পরিণত হয়। আর সেই সম্পদের সুফল ভোগ করেন সংগঠনের
+            প্রতিটি সদস্য।
+          </p>
+        </div>
+
+        {/* অঙ্গীকার */}
+        <div className="mx-auto mt-8 max-w-3xl rounded-2xl border-l-4 border-brand bg-brand-light/60 p-5 text-center">
+          <p className="text-base font-semibold text-brand-dark">
+            আমাদের অঙ্গীকার — ঐক্য, সঞ্চয়, স্বচ্ছতা ও সম্মিলিত সমৃদ্ধি।
+          </p>
+        </div>
       </section>
 
       {/* ── বিনিয়োগ খাত (Activities) ───────────────────────────────────────── */}
