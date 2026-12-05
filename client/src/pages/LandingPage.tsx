@@ -669,7 +669,7 @@ export function LandingPage() {
                   +
                 </span>
               </summary>
-              <p className="mt-2.5 text-l leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 text-lg leading-relaxed text-muted-foreground">
                 {f.a}
               </p>
             </details>
