@@ -459,6 +459,7 @@ export function LandingPage() {
       <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
         <div className="text-center">
           <h2 className="text-2xl font-bold sm:text-3xl">আমাদের সম্পর্কে</h2>
+          <h4>আল মাক্বাম সমিতি </h4>
           <p className="mt-2 text-sm font-semibold text-brand-dark">
             আল মাক্বাম ফাউন্ডেশনের একটি মহৎ উদ্যোগ
           </p>
