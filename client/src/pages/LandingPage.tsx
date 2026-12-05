@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   Building2, Home, Sprout, Coins, Wallet, TrendingUp, ShieldCheck,
-  Scale, Target, ArrowRight, LogIn, CheckCircle2, HandCoins, HelpCircle,
+  Scale, Target, ArrowRight, LogIn, CheckCircle2, Users, HelpCircle,
 } from 'lucide-react';
 import { APP_SHORT } from '@/lib/constants';
 
@@ -80,7 +80,7 @@ export function LandingPage() {
 
         <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand-light px-3 py-1 text-xs font-semibold text-brand-dark">
-            <HandCoins className="h-3.5 w-3.5" />সম্মিলিত সঞ্চয় ও বিনিয়োগ সমিতি
+            <Users className="h-3.5 w-3.5" />সম্মিলিত সঞ্চয় ও বিনিয়োগ সমিতি
           </span>
 
           <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">
