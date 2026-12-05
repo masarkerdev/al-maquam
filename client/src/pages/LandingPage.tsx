@@ -280,6 +280,7 @@ const TINT: Record<string, { tile: string; bar: string }> = {
 
 // লক্ষ্য ও উদ্দেশ্য
 const GOALS = [
+  "পারিবারিক বন্ধনকে আরো মজবুত ও দীর্ঘস্থায়ী করা",
   "সদস্যদের মধ্যে নিয়মিত সঞ্চয়ের অভ্যাস গড়ে তোলা",
   "ছোট ছোট সঞ্চয় একত্র করে বড় বিনিয়োগের সুযোগ তৈরি",
   "হালাল ব্যবসা, জমি ও সম্পদে বিনিয়োগ করে মুনাফা অর্জন",
@@ -432,7 +433,7 @@ export function LandingPage() {
                 </Link>
               </div>
 
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground lg:justify-start">
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-s text-muted-foreground lg:justify-start">
                 {[
                   "হালাল বিনিয়োগ",
                   "স্বচ্ছ হিসাব",
@@ -567,7 +568,7 @@ export function LandingPage() {
             <h2 className="mt-4 text-2xl font-bold sm:text-3xl">
               আমরা যা অর্জন করতে চাই
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-3 text-l leading-relaxed text-muted-foreground">
               সদস্যদের সঞ্চয়কে সঠিক ও হালাল পথে বিনিয়োগ করে সবার জন্য টেকসই
               সমৃদ্ধি গড়াই আমাদের মূল লক্ষ্য।
             </p>
@@ -579,7 +580,7 @@ export function LandingPage() {
                 className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"
               >
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-                <span className="text-sm leading-relaxed">{g}</span>
+                <span className="text-l leading-relaxed">{g}</span>
               </li>
             ))}
           </ul>
