@@ -34,7 +34,7 @@ function ComingSoon({ name }: { name: string }) {
 
 export const router = createBrowserRouter([
   // ── Public routes ──────────────────────────────────────────────────────────
-  { path: '/',                 element: <LandingPage /> },
+  { path: '/almf-info',        element: <LandingPage /> },
   { path: '/login',            element: <LoginPage /> },
   { path: '/register',         element: <RegisterPage /> },
   { path: '/forgot-password',  element: <ForgotPasswordPage /> },
@@ -47,6 +47,7 @@ export const router = createBrowserRouter([
       {
         element: <Layout />,
         children: [
+          { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: '/dashboard',    element: <DashboardPage /> },
           { path: '/notices',      element: <NoticesPage /> },
           { path: '/meetings',     element: <MeetingsPage /> },

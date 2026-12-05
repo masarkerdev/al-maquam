@@ -1,9 +1,8 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Building2, Home, Sprout, Coins, Wallet, TrendingUp, ShieldCheck,
   Scale, Target, ArrowRight, LogIn, CheckCircle2, HandCoins, HelpCircle,
 } from 'lucide-react';
-import { useAuthStore } from '@/store/auth.store';
 import { APP_SHORT } from '@/lib/constants';
 
 // বিনিয়োগ খাত
@@ -50,9 +49,6 @@ const FAQS = [
 ];
 
 export function LandingPage() {
-  const { user } = useAuthStore();
-  if (user) return <Navigate to="/dashboard" replace />;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
 
