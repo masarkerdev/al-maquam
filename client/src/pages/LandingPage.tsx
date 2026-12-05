@@ -665,11 +665,11 @@ export function LandingPage() {
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold marker:content-none">
                 {f.q}
-                <span className="text-lg leading-none text-muted-foreground transition-transform duration-200 group-open:rotate-45">
+                <span className="text-xl leading-none text-muted-foreground transition-transform duration-200 group-open:rotate-45">
                   +
                 </span>
               </summary>
-              <p className="mt-2.5 text-lg leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 text-l leading-relaxed text-muted-foreground">
                 {f.a}
               </p>
             </details>
@@ -688,7 +688,7 @@ export function LandingPage() {
           <h2 className="relative text-2xl font-bold text-white sm:text-3xl">
             আজই সদস্য হয়ে যান
           </h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-sm text-slate-300">
+          <p className="relative mx-auto mt-3 max-w-xl text-xl text-slate-300">
             আপনার সঞ্চয় হোক সম্পদ গড়ার হাতিয়ার। আল মাক্বাম সমিতিতে যুক্ত হয়ে
             সম্মিলিত বিনিয়োগের অংশীদার হোন।
           </p>
