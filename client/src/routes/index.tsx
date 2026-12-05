@@ -3,6 +3,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { Layout }         from '@/components/layout/Layout';
 
 // Auth pages
+import { LandingPage }         from '@/pages/LandingPage';
 import { LoginPage }           from '@/pages/auth/LoginPage';
 import { RegisterPage }        from '@/pages/auth/RegisterPage';
 import { ForgotPasswordPage }  from '@/pages/auth/ForgotPasswordPage';
@@ -33,6 +34,7 @@ function ComingSoon({ name }: { name: string }) {
 
 export const router = createBrowserRouter([
   // ── Public routes ──────────────────────────────────────────────────────────
+  { path: '/',                 element: <LandingPage /> },
   { path: '/login',            element: <LoginPage /> },
   { path: '/register',         element: <RegisterPage /> },
   { path: '/forgot-password',  element: <ForgotPasswordPage /> },
@@ -45,7 +47,6 @@ export const router = createBrowserRouter([
       {
         element: <Layout />,
         children: [
-          { index: true, element: <Navigate to="/dashboard" replace /> },
           { path: '/dashboard',    element: <DashboardPage /> },
           { path: '/notices',      element: <NoticesPage /> },
           { path: '/meetings',     element: <MeetingsPage /> },
