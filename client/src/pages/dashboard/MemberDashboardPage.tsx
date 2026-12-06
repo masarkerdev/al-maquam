@@ -130,6 +130,8 @@ export function MemberDashboardPage() {
       <PaymentHistory
         history={dashboard?.paymentHistory ?? []}
         loading={dashLoad}
+        memberName={dashboard?.profile.fullName ?? ''}
+        membershipNo={dashboard?.profile.membershipNo ?? ''}
       />
 
     </div>

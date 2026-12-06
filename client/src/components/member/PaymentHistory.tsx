@@ -37,7 +37,7 @@ function Skeleton() {
 
 // ── Payment row ────────────────────────────────────────────────────────────────
 
-function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
+function PaymentRow({ c, index, memberName, membershipNo }: { c: MemberContribution; index: number; memberName: string; membershipNo: string }) {
   const method   = c.paymentMethod ? METHOD_META[c.paymentMethod] : METHOD_META.CASH;
   const MethodIcon = method.icon;
   const period   = c.type === 'SPECIAL' && c.title
@@ -92,16 +92,16 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
           {formatCurrency(Number(c.amountPaid))}
         </p>
         <button
-          onClick={() => generateReceipt({
+          onClick={() => { void generateReceipt({
             receiptNo:     c.id.slice(0,8).toUpperCase(),
             date:          formatDate(c.paidAt ?? ''),
-            memberName:    '',
-            membershipNo:  '',
+            memberName,
+            membershipNo,
             period:        period,
             amount:        Number(c.amountPaid),
-            paymentMethod: c.paymentMethod ?? 'CASH',
+            paymentMethod: method.label,
             referenceNo:   c.referenceNo,
-          })}
+          }); }}
           className="flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 font-medium"
         >
           <Download className="h-2.5 w-2.5" />রসিদ
@@ -114,11 +114,13 @@ function PaymentRow({ c, index }: { c: MemberContribution; index: number }) {
 // ── Main component ─────────────────────────────────────────────────────────────
 
 interface Props {
-  history:  MemberContribution[];
-  loading?: boolean;
+  history:       MemberContribution[];
+  loading?:      boolean;
+  memberName?:   string;
+  membershipNo?: string;
 }
 
-export function PaymentHistory({ history, loading }: Props) {
+export function PaymentHistory({ history, loading, memberName = '', membershipNo = '' }: Props) {
   // Number() guard — amountPaid arrives as a string from the API (Prisma Decimal),
   // so a plain `+` would concatenate strings instead of adding numbers.
   const totalPaid = history.reduce((sum, c) => sum + Number(c.amountPaid), 0);
@@ -158,7 +160,7 @@ export function PaymentHistory({ history, loading }: Props) {
           <>
             <div className="divide-y">
               {history.map((c, i) => (
-                <PaymentRow key={c.id} c={c} index={i} />
+                <PaymentRow key={c.id} c={c} index={i} memberName={memberName} membershipNo={membershipNo} />
               ))}
             </div>
 
