@@ -233,7 +233,7 @@ function receiptHtml(data: ReceiptData): string {
   <div style="font-family:${FONT}; width:560px; background:#fff; color:#0f172a; box-sizing:border-box; border:1px solid #e9eef5; border-radius:14px; overflow:hidden;">
     <div style="background:#0f172a; color:#fff; padding:16px 22px; display:flex; align-items:center; justify-content:space-between;">
       <div>
-        <div style="font-size:18px; font-weight:700; line-height:1.15;">আল মাক্‌বাম সমিতি</div>
+        <div style="font-size:18px; font-weight:700; line-height:1.15;">আল মাক্বাম সমিতি</div>
         <div style="font-size:10px; opacity:.65; margin-top:3px;">অলুয়া, ব্রাহ্মণপাড়া, কুমিল্লা</div>
       </div>
       <div style="text-align:right; line-height:1.25;">
@@ -275,8 +275,8 @@ function receiptHtml(data: ReceiptData): string {
       </div>
 
       <div style="text-align:center; margin-top:16px; padding-top:9px; border-top:1px solid #eef2f7;">
-        <div style="font-size:9px; color:#94a3b8;">কম্পিউটারে তৈরি রশিদ · আল মাক্‌বাম ফাউন্ডেশন</div>
-        <div style="font-size:9px; color:#94a3b8;">almaquam.foundation26@gmail.com</div>
+        <div style="font-size:9px; color:#94a3b8;">কম্পিউটারে তৈরি রশিদ · আল মাক্বাম ফাউন্ডেশন</div>
+        <div style="font-size:9px; color:#94a3b8;">© 2026 আল মাক্বাম ফাউন্ডেশন · সর্বস্বত্ব সংরক্ষিত</div>
       </div>
     </div>
   </div>`;
