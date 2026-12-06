@@ -232,7 +232,7 @@ function receiptHtml(data: ReceiptData): string {
     <div style="background:#0f172a; color:#fff; padding:18px 20px; text-align:center;">
       <div style="font-size:23px; font-weight:700; letter-spacing:.3px;">আল মাক্বাম সমিতি</div>
       <div style="font-size:12px; margin-top:4px; opacity:.85;">অলুয়া, ব্রাহ্মণপাড়া, কুমিল্লা</div>
-      <div style="display:inline-block; margin-top:10px background:#1d4ed8; color:#fff; font-size:12px; font-weight:700; padding:10px 18px; border-radius:6px;">পেমেন্ট রশিদ</div>
+      <div style="display:inline-block; margin-top:10px, background:#1d4ed8; color:#fff; font-size:12px; font-weight:700; padding:10px 18px; border-radius:6px;">পেমেন্ট রশিদ</div>
     </div>
 
     <div style="padding:18px 22px;">
