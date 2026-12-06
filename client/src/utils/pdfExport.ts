@@ -202,11 +202,13 @@ export const RECEIPT_SIGNATORIES: Signatory[] = [
 ];
 
 function receiptHtml(data: ReceiptData): string {
+  const FONT = "'Hind Siliguri', system-ui, sans-serif";
+
   const detailRow = (label: string, value: string) => `
-    <tr>
-      <td style="color:#64748b; padding:7px 0; border-bottom:1px solid #f1f5f9;">${label}</td>
-      <td style="text-align:right; font-weight:600; color:#0f172a; padding:7px 0; border-bottom:1px solid #f1f5f9;">${value}</td>
-    </tr>`;
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f1f5f9;">
+      <span style="font-size:12px; color:#64748b;">${label}</span>
+      <span style="font-size:12px; font-weight:600; color:#0f172a; text-align:right;">${value}</span>
+    </div>`;
 
   const rows =
     detailRow("সময়কাল", data.period) +
@@ -217,56 +219,64 @@ function receiptHtml(data: ReceiptData): string {
   const signatures = RECEIPT_SIGNATORIES.map(
     (s) => `
     <div style="flex:1; text-align:center;">
-      <div style="height:48px; display:flex; align-items:flex-end; justify-content:center;">
-        ${s.image ? `<img src="${s.image}" style="max-height:46px; max-width:100%; object-fit:contain;" />` : ""}
+      <div style="height:34px; display:flex; align-items:flex-end; justify-content:center;">
+        ${s.image ? `<img src="${s.image}" style="max-height:32px; max-width:100%; object-fit:contain;" />` : ""}
       </div>
-      <div style="border-top:1.5px solid #334155; margin:0 6px; padding-top:5px;">
-        <div style="font-size:13px; font-weight:700; color:#0f172a; min-height:16px;">${s.name || ""}</div>
-        <div style="font-size:11px; color:#64748b;">${s.label}</div>
+      <div style="border-top:1px solid #cbd5e1; margin:0 4px; padding-top:4px;">
+        <div style="font-size:11px; font-weight:700; color:#0f172a; min-height:15px;">${s.name || ""}</div>
+        <div style="font-size:10px; color:#94a3b8;">${s.label}</div>
       </div>
     </div>`,
   ).join("");
 
   return `
-  <div style="font-family:'Hind Siliguri',sans-serif; width:600px; background:#fff; color:#0f172a; box-sizing:border-box;">
-    <div style="background:#0f172a; color:#fff; padding:18px 20px; text-align:center;">
-      <div style="font-size:23px; font-weight:700; letter-spacing:.3px;">আল মাক্বাম সমিতি</div>
-      <div style="font-size:12px; margin-top:4px; opacity:.85;">অলুয়া, ব্রাহ্মণপাড়া, কুমিল্লা</div>
-      <div style="display:inline-block; margin-top:10px, background:#1d4ed8; color:#fff; font-size:12px; font-weight:700; padding:10px 18px; border-radius:6px;">পেমেন্ট রশিদ</div>
+  <div style="font-family:${FONT}; width:560px; background:#fff; color:#0f172a; box-sizing:border-box; border:1px solid #e9eef5; border-radius:14px; overflow:hidden;">
+    <div style="background:#0f172a; color:#fff; padding:16px 22px; display:flex; align-items:center; justify-content:space-between;">
+      <div>
+        <div style="font-size:18px; font-weight:700; line-height:1.15;">আল মাক্‌বাম সমিতি</div>
+        <div style="font-size:10px; opacity:.65; margin-top:3px;">অলুয়া, ব্রাহ্মণপাড়া, কুমিল্লা</div>
+      </div>
+      <div style="text-align:right; line-height:1.25;">
+        <div style="font-size:10px; font-weight:700; letter-spacing:2px; color:#fbbf24;">RECEIPT</div>
+        <div style="font-size:10px; opacity:.65; margin-top:2px;">পেমেন্ট রশিদ</div>
+      </div>
     </div>
+    <div style="height:3px; background:linear-gradient(90deg,#d97706,#1d4ed8);"></div>
 
-    <div style="padding:18px 22px;">
-      <div style="display:flex; justify-content:space-between; font-size:12px; color:#334155;">
-        <span>রশিদ নং: <b>#${data.receiptNo}</b></span>
-        <span>তারিখ: <b>${data.date}</b></span>
-      </div>
-      <hr style="border:none; border-top:1px solid #e2e8f0; margin:12px 0;" />
-
-      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px;">
-        <div style="font-size:11px; font-weight:700; color:#64748b; letter-spacing:.3px;">সদস্যের তথ্য</div>
-        <div style="font-size:16px; font-weight:700; margin-top:4px;">${data.memberName || "—"}</div>
-        <div style="font-size:12px; color:#64748b; margin-top:2px;">সদস্য নং: ${data.membershipNo || "—"}</div>
+    <div style="padding:16px 22px;">
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:#64748b; margin-bottom:12px;">
+        <span>রশিদ নং <b style="color:#0f172a;">#${data.receiptNo}</b></span>
+        <span>তারিখ <b style="color:#0f172a;">${data.date}</b></span>
       </div>
 
-      <div style="font-size:11px; font-weight:700; color:#64748b; letter-spacing:.3px; margin:16px 0 4px;">পরিশোধের বিবরণ</div>
-      <table style="width:100%; font-size:13px; border-collapse:collapse;">${rows}</table>
-
-      <div style="background:#1d4ed8; color:#fff; border-radius:10px; padding:12px; text-align:center; margin-top:16px;">
-        <div style="font-size:12px; opacity:.9;">পরিশোধিত পরিমাণ</div>
-        <div style="font-size:25px; font-weight:700; margin-top:2px;">${formatCurrency(data.amount)}</div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; background:#f8fafc; border:1px solid #eef2f7; border-radius:10px; padding:10px 14px;">
+        <div style="min-width:0;">
+          <div style="font-size:10px; color:#94a3b8; letter-spacing:.3px;">সদস্য</div>
+          <div style="font-size:15px; font-weight:700; margin-top:1px;">${data.memberName || "—"}</div>
+        </div>
+        <div style="text-align:right; white-space:nowrap;">
+          <div style="font-size:10px; color:#94a3b8;">সদস্য নং</div>
+          <div style="font-size:13px; font-weight:600; margin-top:1px;">${data.membershipNo || "—"}</div>
+        </div>
       </div>
 
-      <div style="text-align:center; margin-top:12px;">
-        <span style="display:inline-block; background:#d1fae5; color:#065f46; font-size:12px; font-weight:700; padding:5px 16px; border-radius:20px;">✓ পরিশোধ নিশ্চিত</span>
+      <div style="margin-top:12px;">${rows}</div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; background:#1d4ed8; color:#fff; border-radius:10px; padding:11px 16px; margin-top:14px;">
+        <div style="line-height:1.3;">
+          <div style="font-size:11px; opacity:.85;">পরিশোধিত পরিমাণ</div>
+          <div style="font-size:10px; opacity:.8; margin-top:2px;">✓ পরিশোধ নিশ্চিত</div>
+        </div>
+        <div style="font-size:23px; font-weight:700;">${formatCurrency(data.amount)}</div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:44px;">
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:28px;">
         ${signatures}
       </div>
 
-      <div style="text-align:center; margin-top:22px; border-top:1px solid #e2e8f0; padding-top:10px;">
-        <div style="font-size:10px; color:#94a3b8;">এটি একটি কম্পিউটারে তৈরি রশিদ।</div>
-        <div style="font-size:10px; color:#94a3b8;">আল মাক্‌বাম ফাউন্ডেশন · almaquam.foundation26@gmail.com</div>
+      <div style="text-align:center; margin-top:16px; padding-top:9px; border-top:1px solid #eef2f7;">
+        <div style="font-size:9px; color:#94a3b8;">কম্পিউটারে তৈরি রশিদ · আল মাক্‌বাম ফাউন্ডেশন</div>
+        <div style="font-size:9px; color:#94a3b8;">almaquam.foundation26@gmail.com</div>
       </div>
     </div>
   </div>`;
@@ -278,20 +288,28 @@ export async function generateReceipt(data: ReceiptData): Promise<void> {
   host.style.position = "fixed";
   host.style.left = "-10000px";
   host.style.top = "0";
-  host.style.width = "600px";
+  host.style.width = "560px";
   host.style.background = "#ffffff";
   host.innerHTML = receiptHtml(data);
   document.body.appendChild(host);
 
   try {
-    // ফন্ট ও স্বাক্ষরের ছবি লোড হওয়া পর্যন্ত অপেক্ষা
-    if (document.fonts?.ready) {
-      try {
-        await document.fonts.ready;
-      } catch {
-        /* ignore */
+    // Hind Siliguri-র প্রতিটি ওজন নিশ্চিতভাবে লোড করি, নইলে html2canvas ফলব্যাক ফন্ট বসায়
+    try {
+      if (document.fonts?.load) {
+        await Promise.all([
+          document.fonts.load("400 13px 'Hind Siliguri'"),
+          document.fonts.load("600 14px 'Hind Siliguri'"),
+          document.fonts.load("700 18px 'Hind Siliguri'"),
+          document.fonts.load("700 23px 'Hind Siliguri'"),
+        ]);
       }
+      if (document.fonts?.ready) await document.fonts.ready;
+    } catch {
+      /* ignore */
     }
+
+    // স্বাক্ষরের ছবি লোড হওয়া পর্যন্ত অপেক্ষা
     await Promise.all(
       Array.from(host.querySelectorAll("img")).map(
         (img) =>
@@ -306,6 +324,9 @@ export async function generateReceipt(data: ReceiptData): Promise<void> {
       ),
     );
 
+    // লেআউট সেটল হতে এক ফ্রেম অপেক্ষা
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+
     const canvas = await html2canvas(host, {
       scale: 3,
       backgroundColor: "#ffffff",
@@ -313,22 +334,16 @@ export async function generateReceipt(data: ReceiptData): Promise<void> {
       logging: false,
     });
 
+    // পেজ কনটেন্টের মাপেই — কম্প্যাক্ট, নিচে খালি জায়গা থাকবে না
+    const pdfW = 148; // mm (A5 প্রস্থ)
+    const pdfH = pdfW * (canvas.height / canvas.width);
     const pdf = new jsPDF({
-      orientation: "portrait",
+      orientation: pdfH >= pdfW ? "portrait" : "landscape",
       unit: "mm",
-      format: "a5",
+      format: [pdfW, pdfH],
     });
-    const pw = pdf.internal.pageSize.getWidth();
-    const ph = pdf.internal.pageSize.getHeight();
 
-    let w = pw;
-    let h = (canvas.height / canvas.width) * w;
-    if (h > ph) {
-      h = ph;
-      w = (canvas.width / canvas.height) * h;
-    }
-
-    pdf.addImage(canvas.toDataURL("image/png"), "PNG", (pw - w) / 2, 0, w, h);
+    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pdfW, pdfH);
     pdf.save(`rashid-${data.receiptNo}.pdf`);
   } finally {
     document.body.removeChild(host);
