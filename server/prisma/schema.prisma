@@ -374,3 +374,20 @@ model Setting {
 
   @@map("settings")
 }
+
+/// Date-effective monthly rate schedule.
+/// A row means: "from this year-month onward, the monthly chada is `rate`".
+/// The rate for any given month = the latest entry whose effective date ≤ that
+/// month; months before the earliest entry fall back to Setting.monthlyRate.
+model MonthlyRate {
+  id             String   @id @default(uuid()) @db.Uuid
+  effectiveYear  Int      @map("effective_year")
+  effectiveMonth Int      @map("effective_month")
+  rate           Decimal  @map("rate") @db.Decimal(12, 2)
+  note           String?  @default("") @map("note")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([effectiveYear, effectiveMonth], name: "uniq_effective_period")
+  @@index([effectiveYear, effectiveMonth])
+  @@map("monthly_rates")
+}

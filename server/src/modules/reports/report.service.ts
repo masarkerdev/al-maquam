@@ -8,7 +8,7 @@
 
 import { ContributionStatus, ExpenseCategory, ExpenseStatus, Prisma } from '@prisma/client';
 import { prisma }       from '../../config/prisma';
-import { getMonthlyRate } from '../contributions/contribution.service';
+import { getRateSchedule, rateAt, expectedUpTo } from '../contributions/contribution.service';
 
 const num = (d: Prisma.Decimal | null | undefined): number => (d ? Number(d) : 0);
 
@@ -161,11 +161,11 @@ export const reportService = {
     }
 
     const now = new Date();
-    const rate = await getMonthlyRate();
+    const schedule = await getRateSchedule();
     const rows = members.map(m => {
       const a      = aggMap.get(m.id) ?? { totalDue: 0, totalPaid: 0, paidCount: 0, pendingCount: 0, partialCount: 0 };
       const months = monthsElapsed(m.joinDate, now.getFullYear(), now.getMonth() + 1);
-      const expected = months * rate;
+      const expected = expectedUpTo(schedule, m.joinDate, now.getFullYear(), now.getMonth() + 1);
       const outstanding = Math.max(0, expected - a.totalPaid);
       return {
         membershipNo: m.membershipNo,
@@ -215,7 +215,7 @@ export const reportService = {
     ]);
 
     const cMap = new Map(contributions.map(c => [c.memberId, c]));
-    const rate = await getMonthlyRate();
+    const rate = rateAt(await getRateSchedule(), year, month);
 
     const rows = members.map(m => {
       const c = cMap.get(m.id);
@@ -423,11 +423,11 @@ export const reportService = {
       unpaidMap.set(c.memberId, prev);
     }
 
-    const rate = await getMonthlyRate();
+    const schedule = await getRateSchedule();
     const rows = members
       .map(m => {
         const months    = monthsElapsed(m.joinDate, toYear, toMonth);
-        const expected  = months * rate;
+        const expected  = expectedUpTo(schedule, m.joinDate, toYear, toMonth);
         const totalPaid = payMap.get(m.id)?.totalPaid ?? 0;
         const outstanding = Math.max(0, expected - totalPaid);
         const lastPaid  = payMap.get(m.id)?.lastPaidAt;

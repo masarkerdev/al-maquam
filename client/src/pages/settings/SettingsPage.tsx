@@ -34,6 +34,47 @@ function useSettings() {
   });
 }
 
+// ── Date-effective rate schedule ────────────────────────────────────────────────
+interface RatePoint {
+  id:             string;
+  effectiveYear:  number;
+  effectiveMonth: number;
+  rate:           number;
+  note:           string;
+}
+
+const MONTHS_BN = [
+  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+];
+
+function useRateSchedule() {
+  return useQuery({
+    queryKey: ['rate-schedule'],
+    queryFn: async () => {
+      const { data } = await apiClient.get('/settings/rates');
+      return data.data as RatePoint[];
+    },
+    retry: false,
+  });
+}
+
+/** Resolve the effective rate for a given year/month from base + schedule. */
+function resolveRate(base: number, schedule: RatePoint[], year: number, month: number): number {
+  const ym = year * 12 + (month - 1);
+  let rate = base;
+  const sorted = [...schedule].sort(
+    (a, b) => (a.effectiveYear * 12 + a.effectiveMonth) - (b.effectiveYear * 12 + b.effectiveMonth),
+  );
+  for (const p of sorted) {
+    if (p.effectiveYear * 12 + (p.effectiveMonth - 1) <= ym) rate = p.rate;
+    else break;
+  }
+  return rate;
+}
+
+const taka = (n: number) => `৳${n.toLocaleString('en-US')}`;
+
 function BackendWarning() {
   return (
     <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
@@ -146,22 +187,33 @@ function FoundationInfoSection() {
   );
 }
 
-// ── Contribution Section (monthly rate only) ───────────────────────────────────
+// ── Contribution Section (date-effective monthly rate) ─────────────────────────
 function ContributionSection() {
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useSettings();
+  const sched = useRateSchedule();
+
   const [rate,  setRate]  = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
 
-  if (isLoading) return <FormSkeleton rows={1} />;
-  const current = rate ?? data?.monthlyRate ?? DEFAULTS.monthlyRate;
+  const now = new Date();
+  const [newYear,  setNewYear]  = useState(now.getFullYear());
+  const [newMonth, setNewMonth] = useState(now.getMonth() + 1);
+  const [newRate,  setNewRate]  = useState<string>('');
+  const [rowErr,   setRowErr]   = useState('');
+  const [rowBusy,  setRowBusy]  = useState(false);
 
-  const handleSave = async () => {
+  if (isLoading) return <FormSkeleton rows={2} />;
+
+  const baseRate = rate ?? data?.monthlyRate ?? DEFAULTS.monthlyRate;
+  const schedule = sched.data ?? [];
+  const effectiveNow = resolveRate(baseRate, schedule, now.getFullYear(), now.getMonth() + 1);
+
+  const handleSaveBase = async () => {
     setError('');
     try {
-      // Only send monthlyRate — leaves foundation info untouched.
-      await apiClient.put('/settings', { monthlyRate: current });
+      await apiClient.put('/settings', { monthlyRate: baseRate });
       queryClient.invalidateQueries({ queryKey: ['settings'] });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -172,25 +224,119 @@ function ContributionSection() {
     }
   };
 
+  const handleAddRate = async () => {
+    setRowErr('');
+    const amount = Number(newRate);
+    if (!Number.isFinite(amount) || amount <= 0) { setRowErr('সঠিক টাকার পরিমাণ দিন'); return; }
+    setRowBusy(true);
+    try {
+      await apiClient.post('/settings/rates', {
+        effectiveYear: newYear, effectiveMonth: newMonth, rate: amount,
+      });
+      queryClient.invalidateQueries({ queryKey: ['rate-schedule'] });
+      setNewRate('');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { error?: { message?: string } } } })
+        ?.response?.data?.error?.message;
+      setRowErr(msg ?? 'যোগ করা যায়নি');
+    } finally { setRowBusy(false); }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await apiClient.delete(`/settings/rates/${id}`);
+      queryClient.invalidateQueries({ queryKey: ['rate-schedule'] });
+    } catch { /* ignore */ }
+  };
+
+  const sortedSchedule = [...schedule].sort(
+    (a, b) => (a.effectiveYear * 12 + a.effectiveMonth) - (b.effectiveYear * 12 + b.effectiveMonth),
+  );
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {isError && <BackendWarning />}
       {error && (
         <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
       )}
 
-      <Field label="Monthly Contribution Rate (BDT)">
-        <input type="number" min="0" className={inputCls}
-          value={current}
-          onChange={e => setRate(Number(e.target.value))} />
-      </Field>
+      {/* Current effective rate */}
+      <div className="rounded-xl bg-primary/5 border border-primary/20 px-4 py-3 flex items-center justify-between">
+        <span className="text-sm text-muted-foreground">এই মাসে কার্যকর হার</span>
+        <span className="text-lg font-bold text-primary">{taka(effectiveNow)}</span>
+      </div>
+
+      {/* Base / starting rate */}
+      <div className="space-y-3">
+        <Field label="শুরুর হার (ভিত্তি) — BDT / মাস">
+          <input type="number" min="0" className={inputCls}
+            value={baseRate}
+            onChange={e => setRate(Number(e.target.value))} />
+        </Field>
+        <p className="text-xs text-muted-foreground">
+          কোনো পরিবর্তন-সূচি কার্যকর হওয়ার আগের মাসগুলোতে এই হার ধরা হয়।
+        </p>
+        <SaveButton saved={saved} onClick={handleSaveBase} />
+      </div>
+
+      {/* Rate change schedule */}
+      <div className="space-y-3 pt-2 border-t">
+        <div>
+          <h3 className="text-sm font-semibold">হার পরিবর্তনের সূচি</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            নির্দিষ্ট মাস থেকে নতুন হার কার্যকর করুন। আগের মাসগুলোর হিসাব আগের হারেই থাকবে।
+          </p>
+        </div>
+
+        {sortedSchedule.length > 0 && (
+          <div className="rounded-xl border divide-y">
+            {sortedSchedule.map(p => (
+              <div key={p.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                <span>
+                  <span className="font-medium">{MONTHS_BN[p.effectiveMonth - 1]} {p.effectiveYear}</span>
+                  <span className="text-muted-foreground"> থেকে</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span className="font-semibold">{taka(p.rate)}</span>
+                  <button onClick={() => handleDelete(p.id)}
+                    className="text-xs text-red-600 hover:text-red-700 hover:underline">মুছুন</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {rowErr && (
+          <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">{rowErr}</div>
+        )}
+
+        {/* Add new effective rate */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+          <Field label="মাস">
+            <select className={inputCls} value={newMonth}
+              onChange={e => setNewMonth(Number(e.target.value))}>
+              {MONTHS_BN.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
+            </select>
+          </Field>
+          <Field label="বছর">
+            <input type="number" className={inputCls} value={newYear}
+              onChange={e => setNewYear(Number(e.target.value))} />
+          </Field>
+          <Field label="নতুন হার">
+            <input type="number" min="0" className={inputCls} placeholder="১০০০০"
+              value={newRate} onChange={e => setNewRate(e.target.value)} />
+          </Field>
+          <button onClick={handleAddRate} disabled={rowBusy}
+            className="h-10 rounded-xl bg-primary text-primary-foreground px-4 text-sm font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors">
+            {rowBusy ? '…' : 'যোগ করুন'}
+          </button>
+        </div>
+      </div>
 
       <p className="rounded-xl bg-muted/40 border px-4 py-3 text-sm text-muted-foreground">
-        This rate is used as the <span className="font-medium text-foreground">default amount</span> when
-        you generate monthly contributions. You can still override it for any single month at generation time.
+        চাঁদা তৈরির সময় সেই মাসের কার্যকর হার স্বয়ংক্রিয়ভাবে ধরা হয়। যেমন জানুয়ারি ২০২৭ থেকে
+        ১০০০০ করলে ২০২৬-এর মাসগুলো আগের হারেই (যেমন ৫০০০) থাকবে।
       </p>
-
-      <SaveButton saved={saved} onClick={handleSave} />
     </div>
   );
 }

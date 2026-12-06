@@ -50,4 +50,48 @@ export const settingsService = {
       monthlyRate: Number(s.monthlyRate),
     };
   },
+
+  // ── Date-effective rate schedule ──────────────────────────────────────────
+  async listRates() {
+    try {
+      const rows = await prisma.monthlyRate.findMany({
+        orderBy: [{ effectiveYear: 'asc' }, { effectiveMonth: 'asc' }],
+      });
+      return rows.map((r) => ({
+        id:             r.id,
+        effectiveYear:  r.effectiveYear,
+        effectiveMonth: r.effectiveMonth,
+        rate:           Number(r.rate),
+        note:           r.note ?? '',
+      }));
+    } catch {
+      // monthly_rates টেবিল এখনো তৈরি হয়নি
+      return [];
+    }
+  },
+
+  async addRate(input: { effectiveYear: number; effectiveMonth: number; rate: number; note?: string }) {
+    const row = await prisma.monthlyRate.upsert({
+      where:  { uniq_effective_period: { effectiveYear: input.effectiveYear, effectiveMonth: input.effectiveMonth } },
+      update: { rate: input.rate, note: input.note ?? '' },
+      create: {
+        effectiveYear:  input.effectiveYear,
+        effectiveMonth: input.effectiveMonth,
+        rate:           input.rate,
+        note:           input.note ?? '',
+      },
+    });
+    return {
+      id:             row.id,
+      effectiveYear:  row.effectiveYear,
+      effectiveMonth: row.effectiveMonth,
+      rate:           Number(row.rate),
+      note:           row.note ?? '',
+    };
+  },
+
+  async deleteRate(id: string) {
+    await prisma.monthlyRate.delete({ where: { id } });
+    return { ok: true };
+  },
 };

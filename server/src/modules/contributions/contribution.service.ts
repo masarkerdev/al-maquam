@@ -47,10 +47,68 @@ export const MONTHLY_RATE = 5_000; // BDT — default / fallback only
  * Configured monthly rate from the Settings page (single source of truth).
  * Falls back to MONTHLY_RATE if no valid setting is stored.
  */
+export interface RateSchedule {
+  base:   number;                              // rate before the earliest scheduled change
+  points: { ym: number; rate: number }[];      // sorted ascending; ym = year*12 + (month-1)
+}
+
+/**
+ * Loads the full date-effective rate schedule.
+ * base = Setting.monthlyRate (the starting rate); points = MonthlyRate rows.
+ */
+export async function getRateSchedule(): Promise<RateSchedule> {
+  const setting = await prisma.setting.findFirst({ select: { monthlyRate: true } });
+  const baseVal = setting ? Number(setting.monthlyRate) : MONTHLY_RATE;
+  const base    = Number.isFinite(baseVal) && baseVal > 0 ? baseVal : MONTHLY_RATE;
+
+  let points: { ym: number; rate: number }[] = [];
+  try {
+    const rows = await prisma.monthlyRate.findMany({
+      orderBy: [{ effectiveYear: 'asc' }, { effectiveMonth: 'asc' }],
+    });
+    points = rows.map((r) => ({
+      ym:   r.effectiveYear * 12 + (r.effectiveMonth - 1),
+      rate: Number(r.rate),
+    }));
+  } catch {
+    // monthly_rates টেবিল এখনো তৈরি হয়নি — শুধু ভিত্তি হারে চলবে (পুরনো আচরণ)
+    points = [];
+  }
+  return { base, points };
+}
+
+/** The effective rate for a specific year/month, per the schedule. */
+export function rateAt(schedule: RateSchedule, year: number, month: number): number {
+  const ym = year * 12 + (month - 1);
+  let rate = schedule.base;
+  for (const p of schedule.points) {
+    if (p.ym <= ym) rate = p.rate;
+    else break;
+  }
+  return Number.isFinite(rate) && rate > 0 ? rate : MONTHLY_RATE;
+}
+
+/** Sum of each month's own effective rate, from the member's join month to (toYear,toMonth) inclusive. */
+export function expectedUpTo(
+  schedule: RateSchedule,
+  joinDate: Date,
+  toYear: number,
+  toMonth: number,
+): number {
+  const jYm  = joinDate.getFullYear() * 12 + joinDate.getMonth(); // getMonth() is 0-based
+  const toYm = toYear * 12 + (toMonth - 1);
+  let total = 0;
+  for (let ym = jYm; ym <= toYm; ym++) {
+    total += rateAt(schedule, Math.floor(ym / 12), (ym % 12) + 1);
+  }
+  return total;
+}
+
+/** The current month's effective rate (used for new-chada defaults & the member widget). */
 export async function getMonthlyRate(): Promise<number> {
-  const s = await prisma.setting.findFirst({ select: { monthlyRate: true } });
-  const v = s ? Number(s.monthlyRate) : MONTHLY_RATE;
-  return Number.isFinite(v) && v > 0 ? v : MONTHLY_RATE;
+  const schedule = await getRateSchedule();
+  const now = new Date();
+  return rateAt(schedule, now.getFullYear(), now.getMonth() + 1);
 }
 
 const MONTH_NAMES = [
@@ -147,7 +205,7 @@ export const contributionService = {
         periodMonth:  input.periodMonth,
         type,
         title,
-        amountDue:    input.amountDue ?? (await getMonthlyRate()),
+        amountDue:    input.amountDue ?? rateAt(await getRateSchedule(), Number(input.periodYear), Number(input.periodMonth)),
         amountPaid:   0,
         status:       ContributionStatus.PENDING,
         note:         input.note,
@@ -175,7 +233,7 @@ export const contributionService = {
    * Idempotent: rows that already exist are silently skipped.
    */
   async generate(input: GenerateInput, recordedById: string) {
-    const rate       = input.amountDue ?? (await getMonthlyRate());
+    const rate       = input.amountDue ?? rateAt(await getRateSchedule(), Number(input.periodYear), Number(input.periodMonth));
 
     const members = await prisma.memberProfile.findMany({
       where: {
@@ -678,7 +736,7 @@ export const contributionService = {
       }),
     ]);
 
-    const rate = await getMonthlyRate();
+    const rate = rateAt(await getRateSchedule(), year, month);
 
     // O(1) lookup: memberId → contribution
     const contribMap = new Map(contributions.map((c) => [c.memberId, c]));
@@ -789,11 +847,11 @@ export const contributionService = {
       ]),
     );
 
-    const rate = await getMonthlyRate();
+    const schedule = await getRateSchedule();
 
     const memberRows = members.map((m) => {
       const elapsed       = monthsElapsed(m.joinDate, toYear, toMonth);
-      const expectedTotal = elapsed * rate;
+      const expectedTotal = expectedUpTo(schedule, m.joinDate, toYear, toMonth);
       const { totalPaid = 0, lastPaymentDate = null } = payMap.get(m.id) ?? {};
       const outstanding   = Math.max(0, expectedTotal - totalPaid);
 
@@ -835,7 +893,7 @@ export const contributionService = {
         monthName: MONTH_NAMES[toMonth - 1],
         label: `${MONTH_NAMES[toMonth - 1]} ${toYear}`,
       },
-      ratePerMonth: rate,
+      ratePerMonth: rateAt(schedule, toYear, toMonth),
       filter:       filterStatus ?? 'ALL',
       members:      filtered,
       totals: {
@@ -864,7 +922,7 @@ export const contributionService = {
     });
     if (!member) throw AppError.notFound('Member not found');
 
-    const [payAgg, unpaidContributions, specialRows, specialPaidAgg, rate] = await Promise.all([
+    const [payAgg, unpaidContributions, specialRows, specialPaidAgg, schedule] = await Promise.all([
       prisma.contribution.aggregate({
         where: { memberId, type: ContributionType.MONTHLY },
         _sum:  { amountDue: true, amountPaid: true },
@@ -892,11 +950,11 @@ export const contributionService = {
         where: { memberId, type: ContributionType.SPECIAL },
         _sum:  { amountPaid: true },
       }),
-      getMonthlyRate(),
+      getRateSchedule(),
     ]);
 
     const elapsed        = monthsElapsed(member.joinDate, toYear, toMonth);
-    const expectedTotal  = elapsed * rate;
+    const expectedTotal  = expectedUpTo(schedule, member.joinDate, toYear, toMonth);
     const totalPaid      = Number(payAgg._sum.amountPaid ?? 0);
     const specialPaid    = Number(specialPaidAgg?._sum?.amountPaid ?? 0);
     const outstanding    = Math.max(0, expectedTotal - totalPaid);
@@ -908,7 +966,7 @@ export const contributionService = {
         month: toMonth,
         label: `${MONTH_NAMES[toMonth - 1]} ${toYear}`,
       },
-      ratePerMonth:   rate,
+      ratePerMonth:   rateAt(schedule, toYear, toMonth),
       monthsElapsed:  elapsed,
       expectedTotal,
       totalPaid,
