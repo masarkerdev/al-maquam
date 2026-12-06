@@ -69,41 +69,27 @@ function StatCard({ label, value, sub, icon: Icon, iconCls, accent, valueColor }
   );
 }
 
-// ── Rate card (special visual) ────────────────────────────────────────────────
+// ── Special collection paid card (বিশেষ চাঁদা) ──────────────────────────────────
 
-function RateCard({ rate, loading }: { rate: number; loading?: boolean }) {
-  const colour =
-    rate >= 80 ? { bar: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-100' } :
-    rate >= 50 ? { bar: 'bg-amber-500',   text: 'text-amber-700',   bg: 'bg-amber-100'   } :
-                 { bar: 'bg-red-500',      text: 'text-red-700',     bg: 'bg-red-100'     };
-
+function SpecialPaidCard({ amount, loading }: { amount: number; loading?: boolean }) {
   if (loading) return <StatSkeleton />;
 
   return (
-    <div className="rounded-xl border bg-card p-5 shadow-sm border-t-2 border-t-slate-300 hover:shadow-md transition-shadow duration-200">
+    <div className="rounded-xl border bg-card p-5 shadow-sm border-t-2 border-t-amber-500 hover:shadow-md transition-shadow duration-200">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            আদায়ের হার
+            বিশেষ চাঁদা
           </p>
-          <p className={cn('mt-2 text-2xl font-bold', colour.text)}>
-            {toBengaliDigits(rate.toFixed(1))}%
+          <p className="mt-2 text-xl font-bold truncate text-amber-700">
+            {formatCurrency(amount)}
           </p>
-          <div className="mt-3 h-1.5 w-full rounded-full bg-muted overflow-hidden">
-            <div
-              className={cn('h-full rounded-full transition-all duration-700', colour.bar)}
-              style={{ width: `${Math.min(100, rate)}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            {rate >= 80 ? 'চমৎকার অবস্থা' : rate >= 50 ? 'আংশিক পরিশোধ' : 'ব্যবস্থা নিন'}
+          <p className="mt-1 text-xs text-muted-foreground">
+            মোট বিশেষ সংগ্রহে পরিশোধিত
           </p>
         </div>
-        <div className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
-          colour.bg,
-        )}>
-          <Target className={cn('h-5 w-5', colour.text)} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 shadow-sm">
+          <Target className="h-5 w-5" />
         </div>
       </div>
     </div>
@@ -207,9 +193,7 @@ export function ContributionStatsRow({ due, dashboard, dueLoading, dashLoading }
 
   const expectedTotal = due?.expectedTotal ?? 0;
   const totalPaid     = due?.totalPaid     ?? 0;
-  // Cap at 100% — advance / back-dated payments can exceed the expected base,
-  // but a "collection rate" should never read above fully-paid.
-  const rate          = expectedTotal > 0 ? Math.min(100, (totalPaid / expectedTotal) * 100) : 0;
+  const specialPaid   = due?.specialPaid   ?? 0;
 
   const cards: StatProps[] = [
     {
@@ -245,7 +229,7 @@ export function ContributionStatsRow({ due, dashboard, dueLoading, dashLoading }
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {cards.map(c => <StatCard key={c.label} {...c} />)}
-      <RateCard rate={rate} />
+      <SpecialPaidCard amount={specialPaid} />
       {dashboard?.foundation && <FoundationFundCard foundation={dashboard.foundation} />}
     </div>
   );

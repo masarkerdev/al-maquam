@@ -7,6 +7,7 @@ import {
 } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
+import { getMonthlyRate } from '../contributions/contribution.service';
 
 const num = (d: Prisma.Decimal | null | undefined): number => (d ? Number(d) : 0);
 
@@ -121,7 +122,7 @@ export const dashboardService = {
     if (!profile) throw AppError.notFound('No member profile linked to this account');
 
     const now = new Date();
-    const [dues, history, notices, meetings, contribAgg, donationAgg, expenseAgg] = await Promise.all([
+    const [dues, history, notices, meetings, contribAgg, donationAgg, expenseAgg, rate] = await Promise.all([
       prisma.contribution.findMany({
         where: { memberId: profile.id, status: { in: [ContributionStatus.PENDING, ContributionStatus.PARTIAL] } },
         orderBy: [{ periodYear: 'desc' }, { periodMonth: 'desc' }],
@@ -149,6 +150,7 @@ export const dashboardService = {
       prisma.contribution.aggregate({ _sum: { amountPaid: true } }),
       prisma.donation.aggregate({ _sum: { amount: true } }),
       prisma.expense.aggregate({ _sum: { amount: true }, where: { status: { in: [ExpenseStatus.APPROVED, ExpenseStatus.PAID] } } }),
+      getMonthlyRate(),
     ]);
 
     const outstanding = dues.reduce((sum, d) => sum + (num(d.amountDue) - num(d.amountPaid)), 0);
@@ -164,7 +166,7 @@ export const dashboardService = {
         membershipNo: profile.membershipNo,
         fullName: profile.fullName,
         status: profile.status,
-        monthlyContributionAmount: num(profile.monthlyContributionAmount),
+        monthlyContributionAmount: rate,
       },
       outstanding,
       dues,

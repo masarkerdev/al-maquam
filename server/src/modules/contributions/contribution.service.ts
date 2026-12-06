@@ -41,7 +41,17 @@ import type {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-export const MONTHLY_RATE = 5_000; // BDT
+export const MONTHLY_RATE = 5_000; // BDT — default / fallback only
+
+/**
+ * Configured monthly rate from the Settings page (single source of truth).
+ * Falls back to MONTHLY_RATE if no valid setting is stored.
+ */
+export async function getMonthlyRate(): Promise<number> {
+  const s = await prisma.setting.findFirst({ select: { monthlyRate: true } });
+  const v = s ? Number(s.monthlyRate) : MONTHLY_RATE;
+  return Number.isFinite(v) && v > 0 ? v : MONTHLY_RATE;
+}
 
 const MONTH_NAMES = [
   'January','February','March','April','May','June',
@@ -137,7 +147,7 @@ export const contributionService = {
         periodMonth:  input.periodMonth,
         type,
         title,
-        amountDue:    input.amountDue ?? MONTHLY_RATE,
+        amountDue:    input.amountDue ?? (await getMonthlyRate()),
         amountPaid:   0,
         status:       ContributionStatus.PENDING,
         note:         input.note,
@@ -165,7 +175,7 @@ export const contributionService = {
    * Idempotent: rows that already exist are silently skipped.
    */
   async generate(input: GenerateInput, recordedById: string) {
-    const rate       = input.amountDue ?? MONTHLY_RATE;
+    const rate       = input.amountDue ?? (await getMonthlyRate());
 
     const members = await prisma.memberProfile.findMany({
       where: {
@@ -668,13 +678,15 @@ export const contributionService = {
       }),
     ]);
 
+    const rate = await getMonthlyRate();
+
     // O(1) lookup: memberId → contribution
     const contribMap = new Map(contributions.map((c) => [c.memberId, c]));
 
     // Build per-member entries
     const entries = members.map((m) => {
       const contribution = contribMap.get(m.id) ?? null;
-      const amountDue    = contribution ? Number(contribution.amountDue) : MONTHLY_RATE;
+      const amountDue    = contribution ? Number(contribution.amountDue) : rate;
       const amountPaid   = contribution ? Number(contribution.amountPaid) : 0;
       return {
         member:       m,
@@ -698,7 +710,7 @@ export const contributionService = {
       else if (e.contribution.status === 'WAIVED')     byStatus.WAIVED++;
     }
 
-    const totalDue        = members.length * MONTHLY_RATE;
+    const totalDue        = members.length * rate;
     const totalOutstanding = totalDue - totalCollected;
     const collectionRate  = totalDue > 0
       ? Math.round((totalCollected / totalDue) * 10_000) / 100
@@ -711,7 +723,7 @@ export const contributionService = {
         monthName: MONTH_NAMES[month - 1],
         label:     `${MONTH_NAMES[month - 1]} ${year}`,
       },
-      ratePerMember: MONTHLY_RATE,
+      ratePerMember: rate,
       summary: {
         totalMembers:   members.length,
         ...byStatus,
@@ -777,9 +789,11 @@ export const contributionService = {
       ]),
     );
 
+    const rate = await getMonthlyRate();
+
     const memberRows = members.map((m) => {
       const elapsed       = monthsElapsed(m.joinDate, toYear, toMonth);
-      const expectedTotal = elapsed * MONTHLY_RATE;
+      const expectedTotal = elapsed * rate;
       const { totalPaid = 0, lastPaymentDate = null } = payMap.get(m.id) ?? {};
       const outstanding   = Math.max(0, expectedTotal - totalPaid);
 
@@ -821,7 +835,7 @@ export const contributionService = {
         monthName: MONTH_NAMES[toMonth - 1],
         label: `${MONTH_NAMES[toMonth - 1]} ${toYear}`,
       },
-      ratePerMonth: MONTHLY_RATE,
+      ratePerMonth: rate,
       filter:       filterStatus ?? 'ALL',
       members:      filtered,
       totals: {
@@ -850,7 +864,7 @@ export const contributionService = {
     });
     if (!member) throw AppError.notFound('Member not found');
 
-    const [payAgg, unpaidContributions, specialRows] = await Promise.all([
+    const [payAgg, unpaidContributions, specialRows, specialPaidAgg, rate] = await Promise.all([
       prisma.contribution.aggregate({
         where: { memberId, type: ContributionType.MONTHLY },
         _sum:  { amountDue: true, amountPaid: true },
@@ -873,11 +887,18 @@ export const contributionService = {
           amountDue: true, amountPaid: true, status: true, paidAt: true,
         },
       }),
+      // Total SPECIAL collection actually paid by this member (বিশেষ চাঁদা)
+      prisma.contribution.aggregate({
+        where: { memberId, type: ContributionType.SPECIAL },
+        _sum:  { amountPaid: true },
+      }),
+      getMonthlyRate(),
     ]);
 
     const elapsed        = monthsElapsed(member.joinDate, toYear, toMonth);
-    const expectedTotal  = elapsed * MONTHLY_RATE;
+    const expectedTotal  = elapsed * rate;
     const totalPaid      = Number(payAgg._sum.amountPaid ?? 0);
+    const specialPaid    = Number(specialPaidAgg?._sum?.amountPaid ?? 0);
     const outstanding    = Math.max(0, expectedTotal - totalPaid);
 
     return {
@@ -887,10 +908,11 @@ export const contributionService = {
         month: toMonth,
         label: `${MONTH_NAMES[toMonth - 1]} ${toYear}`,
       },
-      ratePerMonth:   MONTHLY_RATE,
+      ratePerMonth:   rate,
       monthsElapsed:  elapsed,
       expectedTotal,
       totalPaid,
+      specialPaid,
       outstanding,
       contributionCount: payAgg._count._all,
       unpaidContributions: unpaidContributions.map((c) => ({

@@ -210,6 +210,7 @@ export interface MemberDueData {
   monthsElapsed:      number;
   expectedTotal:      number;
   totalPaid:          number;
+  specialPaid:        number;
   outstanding:        number;
   contributionCount:  number;
   unpaidContributions: {

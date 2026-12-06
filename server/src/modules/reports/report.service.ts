@@ -8,7 +8,7 @@
 
 import { ContributionStatus, ExpenseCategory, ExpenseStatus, Prisma } from '@prisma/client';
 import { prisma }       from '../../config/prisma';
-import { MONTHLY_RATE } from '../contributions/contribution.service';
+import { getMonthlyRate } from '../contributions/contribution.service';
 
 const num = (d: Prisma.Decimal | null | undefined): number => (d ? Number(d) : 0);
 
@@ -161,10 +161,11 @@ export const reportService = {
     }
 
     const now = new Date();
+    const rate = await getMonthlyRate();
     const rows = members.map(m => {
       const a      = aggMap.get(m.id) ?? { totalDue: 0, totalPaid: 0, paidCount: 0, pendingCount: 0, partialCount: 0 };
       const months = monthsElapsed(m.joinDate, now.getFullYear(), now.getMonth() + 1);
-      const expected = months * MONTHLY_RATE;
+      const expected = months * rate;
       const outstanding = Math.max(0, expected - a.totalPaid);
       return {
         membershipNo: m.membershipNo,
@@ -214,6 +215,7 @@ export const reportService = {
     ]);
 
     const cMap = new Map(contributions.map(c => [c.memberId, c]));
+    const rate = await getMonthlyRate();
 
     const rows = members.map(m => {
       const c = cMap.get(m.id);
@@ -221,9 +223,9 @@ export const reportService = {
         membershipNo: m.membershipNo,
         fullName:     m.fullName,
         phone:        m.phone ?? '',
-        amountDue:    c ? num(c.amountDue)  : MONTHLY_RATE,
+        amountDue:    c ? num(c.amountDue)  : rate,
         amountPaid:   c ? num(c.amountPaid) : 0,
-        outstanding:  c ? Math.max(0, num(c.amountDue) - num(c.amountPaid)) : MONTHLY_RATE,
+        outstanding:  c ? Math.max(0, num(c.amountDue) - num(c.amountPaid)) : rate,
         status:       c ? c.status : 'NOT_GENERATED',
         paidAt:       c?.paidAt ? c.paidAt.toISOString().split('T')[0] : '',
         paymentMethod: c?.paymentMethod ?? '',
@@ -421,10 +423,11 @@ export const reportService = {
       unpaidMap.set(c.memberId, prev);
     }
 
+    const rate = await getMonthlyRate();
     const rows = members
       .map(m => {
         const months    = monthsElapsed(m.joinDate, toYear, toMonth);
-        const expected  = months * MONTHLY_RATE;
+        const expected  = months * rate;
         const totalPaid = payMap.get(m.id)?.totalPaid ?? 0;
         const outstanding = Math.max(0, expected - totalPaid);
         const lastPaid  = payMap.get(m.id)?.lastPaidAt;
