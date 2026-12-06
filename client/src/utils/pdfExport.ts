@@ -275,7 +275,7 @@ function receiptHtml(data: ReceiptData): string {
       </div>
 
       <div style="text-align:center; margin-top:16px; padding-top:9px; border-top:1px solid #eef2f7;">
-        <div style="font-size:9px; color:#94a3b8;">কম্পিউটারে তৈরি রশিদ · আল মাক্বাম ফাউন্ডেশন</div>
+        <div style="font-size:9px; color:#94a3b8;">কম্পিউটারে তৈরি রশিদ · আল মাক্বাম সমিতি</div>
         <div style="font-size:9px; color:#94a3b8;">© 2026 আল মাক্বাম ফাউন্ডেশন · সর্বস্বত্ব সংরক্ষিত</div>
       </div>
     </div>
