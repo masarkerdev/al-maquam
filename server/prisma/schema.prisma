@@ -375,6 +375,7 @@ model Setting {
   phone       String?
   email       String?
   monthlyRate Decimal  @default(5000) @map("monthly_rate") @db.Decimal(12, 2)
+  investmentCeilingPercent Decimal @default(85) @map("investment_ceiling_percent") @db.Decimal(5, 2)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -508,4 +509,46 @@ model ShareHolding {
   @@unique([projectId, memberId], name: "uniq_project_member")
   @@index([memberId])
   @@map("share_holdings")
+}
+
+enum SettlementMode {
+  CASH      // নগদ ফেরত
+  SAVINGS   // সঞ্চয়ে যোগ
+  REINVEST  // পুনঃবিনিয়োগ
+}
+
+/// Records the sale/closure of a share project and each member's payout.
+model ProjectSettlement {
+  id           String         @id @default(uuid()) @db.Uuid
+  projectId    String         @map("project_id") @db.Uuid
+  projectTitle String         @map("project_title")
+  saleAmount   Decimal        @map("sale_amount")   @db.Decimal(14, 2)
+  totalCapital Decimal        @map("total_capital") @db.Decimal(14, 2)
+  totalProfit  Decimal        @map("total_profit")  @db.Decimal(14, 2)
+  mode         SettlementMode @default(CASH)
+  asOfDate     DateTime       @map("as_of_date")    @db.Date
+  note         String?        @default("")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  entries ProjectSettlementEntry[]
+
+  @@index([projectId])
+  @@map("project_settlements")
+}
+
+model ProjectSettlementEntry {
+  id           String  @id @default(uuid()) @db.Uuid
+  settlementId String  @map("settlement_id") @db.Uuid
+  memberId     String  @map("member_id")     @db.Uuid
+  units        Int     @default(0)
+  capital      Decimal @db.Decimal(14, 2)
+  sharePercent Decimal @map("share_percent") @db.Decimal(8, 4)
+  payout       Decimal @db.Decimal(14, 2)
+  profit       Decimal @db.Decimal(14, 2)
+
+  settlement ProjectSettlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+
+  @@index([settlementId])
+  @@index([memberId])
+  @@map("project_settlement_entries")
 }

@@ -109,7 +109,7 @@ export function MemberDashboardPage() {
       <MyShareCard equity={dashboard?.equity} />
 
       {/* ── আমার শেয়ার প্রজেক্ট ──────────────────────────────────────────────── */}
-      <MyShareProjectsCard projects={dashboard?.shareProjects} />
+      <MyShareProjectsCard projects={dashboard?.shareProjects} settlements={dashboard?.shareSettlements} />
 
       {/* ── 12-month visual timeline ─────────────────────────────────────────── */}
       <ContributionTimeline

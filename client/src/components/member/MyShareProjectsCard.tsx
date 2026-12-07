@@ -3,9 +3,15 @@ import { formatCurrency } from '@/lib/utils';
 import type { MemberDashboardData } from '@/types/dashboard.types';
 
 const STATUS: Record<string, string> = { FUNDING: 'তহবিল সংগ্রহ', ACTIVE: 'সক্রিয়', CLOSED: 'বন্ধ' };
+const SETTLE_MODE: Record<string, string> = { CASH: 'নগদ ফেরত', SAVINGS: 'সঞ্চয়ে যোগ', REINVEST: 'পুনঃবিনিয়োগ' };
 
-export function MyShareProjectsCard({ projects }: { projects?: MemberDashboardData['shareProjects'] }) {
-  if (!projects || projects.length === 0) return null;
+export function MyShareProjectsCard({ projects, settlements }: {
+  projects?: MemberDashboardData['shareProjects'];
+  settlements?: MemberDashboardData['shareSettlements'];
+}) {
+  const hasProjects = projects && projects.length > 0;
+  const hasSettlements = settlements && settlements.length > 0;
+  if (!hasProjects && !hasSettlements) return null;
 
   return (
     <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
@@ -14,7 +20,7 @@ export function MyShareProjectsCard({ projects }: { projects?: MemberDashboardDa
         <h3 className="text-sm font-semibold">আমার শেয়ার প্রজেক্ট</h3>
       </div>
       <div className="divide-y">
-        {projects.map(p => {
+        {(projects ?? []).map(p => {
           const gainPos = p.gain >= 0;
           return (
             <div key={p.projectId} className="p-4">
@@ -51,6 +57,25 @@ export function MyShareProjectsCard({ projects }: { projects?: MemberDashboardDa
           );
         })}
       </div>
+
+      {hasSettlements && (
+        <div className="border-t">
+          <p className="px-5 pt-3 text-xs font-semibold text-muted-foreground">নিষ্পত্তি / প্রাপ্তি</p>
+          <div className="divide-y">
+            {settlements!.map((s, i) => (
+              <div key={i} className="flex items-center justify-between px-5 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="font-medium">{s.projectTitle}</span>
+                  <span className="ml-1 text-[11px] text-muted-foreground">
+                    · {s.asOfDate} · {SETTLE_MODE[s.mode] ?? s.mode} · লাভ {formatCurrency(s.profit)}
+                  </span>
+                </span>
+                <span className="shrink-0 font-semibold text-emerald-600">{formatCurrency(s.payout)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

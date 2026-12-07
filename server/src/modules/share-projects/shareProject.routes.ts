@@ -22,6 +22,7 @@ router.delete('/holdings/:holdingId', shareProjectController.removeHolding);
 
 router.get('/:id',           shareProjectController.get);
 router.post('/:id/holdings', shareProjectController.addHolding);
+router.post('/:id/settle',   shareProjectController.settle);
 router.patch('/:id/value',   shareProjectController.updateValue);
 router.patch('/:id',         shareProjectController.update);
 router.delete('/:id',        shareProjectController.remove);

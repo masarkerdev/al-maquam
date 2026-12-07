@@ -157,6 +157,7 @@ export const dashboardService = {
 
     const equity = await investmentService.memberEquity(profile.id);
     const shareProjects = await shareProjectService.memberProjects(profile.id);
+    const shareSettlements = await shareProjectService.memberSettlements(profile.id);
 
     const outstanding = dues.reduce((sum, d) => sum + (num(d.amountDue) - num(d.amountPaid)), 0);
 
@@ -187,6 +188,7 @@ export const dashboardService = {
       },
       equity,
       shareProjects,
+      shareSettlements,
     };
   },
 };

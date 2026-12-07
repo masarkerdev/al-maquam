@@ -97,6 +97,41 @@ export const shareProjectService = {
       })
       .sort((a: any, b: any) => b.amountPaid - a.amountPaid);
 
+    let settlement: any = null;
+    try {
+      const s: any = await prisma.projectSettlement.findFirst({
+        where: { projectId: id }, orderBy: { createdAt: 'desc' }, include: { entries: true },
+      });
+      if (s) {
+        const eids = s.entries.map((e: any) => e.memberId);
+        const en = eids.length
+          ? await prisma.memberProfile.findMany({ where: { id: { in: eids } }, select: { id: true, membershipNo: true, fullName: true } })
+          : [];
+        const em = new Map(en.map((n) => [n.id, n]));
+        settlement = {
+          id:           s.id,
+          saleAmount:   Number(s.saleAmount),
+          totalCapital: Number(s.totalCapital),
+          totalProfit:  Number(s.totalProfit),
+          mode:         s.mode,
+          asOfDate:     dateStr(s.asOfDate),
+          note:         s.note ?? '',
+          entries: s.entries
+            .map((e: any) => ({
+              memberId:     e.memberId,
+              membershipNo: em.get(e.memberId)?.membershipNo ?? '—',
+              fullName:     em.get(e.memberId)?.fullName ?? '—',
+              units:        e.units,
+              capital:      Number(e.capital),
+              sharePercent: Number(e.sharePercent),
+              payout:       Number(e.payout),
+              profit:       Number(e.profit),
+            }))
+            .sort((a: any, b: any) => b.payout - a.payout),
+        };
+      }
+    } catch { settlement = null; }
+
     return {
       id:          p.id,
       title:       p.title,
@@ -112,6 +147,7 @@ export const shareProjectService = {
       raised:      totalPaid,
       gain:        current - totalPaid,
       holdings,
+      settlement,
     };
   },
 
@@ -174,6 +210,70 @@ export const shareProjectService = {
     if (!h) throw AppError.notFound('Holding not found');
     await prisma.shareHolding.delete({ where: { id: holdingId } });
     return this.getProject(h.projectId);
+  },
+
+  /** Sell/close a project and record each member's payout (capital + profit). */
+  async settleProject(projectId: string, input: { saleAmount: number; mode: string; asOfDate: string | Date; note?: string }) {
+    const p: any = await prisma.shareProject.findUnique({ where: { id: projectId }, include: { holdings: true } });
+    if (!p) throw AppError.notFound('Project not found');
+
+    const totalPaid = p.holdings.reduce((s: number, h: any) => s + Number(h.amountPaid), 0);
+    const sale = input.saleAmount;
+
+    const entries = p.holdings.map((h: any) => {
+      const capital   = Number(h.amountPaid);
+      const ownership = totalPaid > 0 ? capital / totalPaid : 0;
+      const payout    = Math.round(ownership * sale * 100) / 100;
+      return {
+        memberId:     h.memberId,
+        units:        h.units,
+        capital,
+        sharePercent: Math.round(ownership * 100 * 10000) / 10000,
+        payout,
+        profit:       Math.round((payout - capital) * 100) / 100,
+      };
+    });
+
+    const s = await prisma.projectSettlement.create({
+      data: {
+        projectId,
+        projectTitle: p.title,
+        saleAmount:   sale,
+        totalCapital: totalPaid,
+        totalProfit:  sale - totalPaid,
+        mode:         input.mode as any,
+        asOfDate:     new Date(input.asOfDate),
+        note:         input.note ?? '',
+        entries:      { create: entries },
+      },
+    });
+
+    await prisma.shareProject.update({
+      where: { id: projectId },
+      data:  { currentValue: sale, status: 'CLOSED' as any },
+    });
+
+    return { settlementId: s.id, project: await this.getProject(projectId) };
+  },
+
+  /** A member's settled (sold) projects — for the dashboard. */
+  async memberSettlements(memberId: string) {
+    try {
+      const rows: any[] = await prisma.projectSettlementEntry.findMany({
+        where: { memberId }, include: { settlement: true },
+        orderBy: { settlement: { asOfDate: 'desc' } },
+      });
+      return rows.map((e) => ({
+        projectTitle: e.settlement.projectTitle,
+        asOfDate:     dateStr(e.settlement.asOfDate),
+        mode:         e.settlement.mode as string,
+        capital:      Number(e.capital),
+        profit:       Number(e.profit),
+        payout:       Number(e.payout),
+      }));
+    } catch {
+      return [];
+    }
   },
 
   /** A member's share-project holdings (for the member dashboard). */

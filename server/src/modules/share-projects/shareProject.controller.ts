@@ -99,4 +99,19 @@ export const shareProjectController = {
     try { res.json({ success: true, data: await shareProjectService.removeHolding(req.params.holdingId) }); }
     catch (err) { next(err); }
   },
+
+  async settle(req: Request, res: Response, next: NextFunction) {
+    try {
+      const b = req.body ?? {};
+      const sale = Number(b.saleAmount);
+      if (!Number.isFinite(sale) || sale < 0) return bad(res, 'বিক্রি/নিষ্পত্তির পরিমাণ দিন');
+      const asOf = new Date(b.asOfDate);
+      if (isNaN(asOf.getTime())) return bad(res, 'তারিখ দিন');
+      const mode = ['CASH', 'SAVINGS', 'REINVEST'].includes(b.mode) ? b.mode : 'CASH';
+      const data = await shareProjectService.settleProject(req.params.id, {
+        saleAmount: sale, mode, asOfDate: asOf, note: b.note,
+      });
+      res.json({ success: true, data });
+    } catch (err) { next(err); }
+  },
 };
