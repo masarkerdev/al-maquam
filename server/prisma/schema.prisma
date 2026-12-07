@@ -375,7 +375,6 @@ model Setting {
   phone       String?
   email       String?
   monthlyRate Decimal  @default(5000) @map("monthly_rate") @db.Decimal(12, 2)
-  investmentCeilingPercent Decimal @default(85) @map("investment_ceiling_percent") @db.Decimal(5, 2)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
