@@ -123,9 +123,11 @@ export const investmentService = {
    */
   async shareTable(asOfInput?: Date) {
     const asOf = asOfInput ?? new Date();
+    // সময় গোনা হয় চাঁদা "কোন মাসের" সেই অনুযায়ী (periodYear/periodMonth),
+    // কবে এন্ট্রি/পরিশোধ হলো (paidAt) তার উপর নয় — ফল স্থিতিশীল ও ন্যায্য।
     const paid = await prisma.contribution.findMany({
-      where:  { amountPaid: { gt: 0 }, paidAt: { not: null } },
-      select: { memberId: true, amountPaid: true, paidAt: true },
+      where:  { amountPaid: { gt: 0 } },
+      select: { memberId: true, amountPaid: true, periodYear: true, periodMonth: true },
     });
     let invRows: Array<{ investedAmount: unknown; currentValue: unknown }> = [];
     try {
@@ -142,9 +144,11 @@ export const investmentService = {
     let totalCapital = 0, totalWeight = 0;
 
     for (const c of paid) {
-      const amt  = Number(c.amountPaid);
-      const days = Math.max(0, (asOf.getTime() - new Date(c.paidAt as Date).getTime()) / DAY);
-      const w    = amt * days;
+      const amt   = Number(c.amountPaid);
+      const month = c.periodMonth >= 1 && c.periodMonth <= 12 ? c.periodMonth : 1;
+      const periodStart = Date.UTC(c.periodYear, month - 1, 1);
+      const days  = Math.max(0, (asOf.getTime() - periodStart) / DAY);
+      const w     = amt * days;
       cap.set(c.memberId, (cap.get(c.memberId) ?? 0) + amt);
       wt.set(c.memberId,  (wt.get(c.memberId)  ?? 0) + w);
       totalCapital += amt;
