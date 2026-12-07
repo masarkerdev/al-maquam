@@ -190,6 +190,18 @@ export interface MemberDashboardData {
     totalExpenses:      number;
     netBalance:         number;
   };
+  equity?: {
+    capital:      number;
+    sharePercent: number;
+    shareOfGain:  number;
+    currentValue: number;
+    fund: {
+      totalCapital:      number;
+      totalInvested:     number;
+      totalCurrentValue: number;
+      totalGain:         number;
+    };
+  };
 }
 
 export interface MemberDueData {

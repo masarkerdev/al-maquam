@@ -1,0 +1,24 @@
+/**
+ * Investment routes — SUPER_ADMIN / ADMIN only.
+ * (Members see their own share via /dashboard/member, not here.)
+ */
+import { Router } from 'express';
+import { RoleName } from '@prisma/client';
+import { investmentController } from './investment.controller';
+import { authGuard } from '../../middleware/authGuard';
+import { rbacGuard } from '../../middleware/rbacGuard';
+
+const router = Router();
+
+router.use(authGuard);
+router.use(rbacGuard(RoleName.SUPER_ADMIN, RoleName.ADMIN));
+
+router.get('/',          investmentController.list);
+router.get('/summary',   investmentController.summary);
+router.get('/ownership', investmentController.ownership);
+router.post('/',         investmentController.create);
+router.patch('/:id/value', investmentController.updateValue);
+router.patch('/:id',     investmentController.update);
+router.delete('/:id',    investmentController.remove);
+
+export default router;

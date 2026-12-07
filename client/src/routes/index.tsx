@@ -21,6 +21,7 @@ import { NoticesPage }         from '@/pages/notices/NoticesPage';
 import { MeetingsPage }        from '@/pages/meetings/MeetingsPage';
 import { UsersPage }           from '@/pages/users/UsersPage';
 import { SettingsPage }        from '@/pages/settings/SettingsPage';
+import { InvestmentsPage }     from '@/pages/investments/InvestmentsPage';
 
 // Placeholder for unbuilt pages
 function ComingSoon({ name }: { name: string }) {
@@ -83,6 +84,7 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { path: '/settings', element: <SettingsPage /> },
+          { path: '/investments', element: <InvestmentsPage /> },
         ],
       },
     ],

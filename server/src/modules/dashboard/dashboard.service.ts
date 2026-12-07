@@ -8,6 +8,7 @@ import {
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
 import { getMonthlyRate } from '../contributions/contribution.service';
+import { investmentService } from '../investments/investment.service';
 
 const num = (d: Prisma.Decimal | null | undefined): number => (d ? Number(d) : 0);
 
@@ -153,6 +154,8 @@ export const dashboardService = {
       getMonthlyRate(),
     ]);
 
+    const equity = await investmentService.memberEquity(profile.id);
+
     const outstanding = dues.reduce((sum, d) => sum + (num(d.amountDue) - num(d.amountPaid)), 0);
 
     const contributionIncome = num(contribAgg._sum.amountPaid);
@@ -180,6 +183,7 @@ export const dashboardService = {
         totalExpenses,
         netBalance: totalIncome - totalExpenses,
       },
+      equity,
     };
   },
 };

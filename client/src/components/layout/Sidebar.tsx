@@ -5,7 +5,7 @@ import { apiClient } from '@/api/client';
 import {
   LayoutDashboard, Users, CreditCard, Receipt, Heart,
   Bell, CalendarDays, BarChart3, Settings, ShieldCheck,
-  ChevronLeft, ChevronRight, LogOut, Layers,
+  ChevronLeft, ChevronRight, LogOut, Layers, Landmark,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ROLE_LABELS } from '@/lib/constants';
@@ -42,6 +42,7 @@ const NAV_SECTIONS: NavSection[] = [
       { label: 'পেমেন্ট অনুরোধ', href: '/payment-requests', icon: Bell,       roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'খরচ',            href: '/expenses',         icon: Receipt,    roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
       { label: 'অনুদান',         href: '/donations',        icon: Heart,      roles: ['SUPER_ADMIN','ADMIN','ACCOUNTANT'] },
+      { label: 'বিনিয়োগ',        href: '/investments',      icon: Landmark,   roles: ['SUPER_ADMIN','ADMIN'] },
     ],
   },
   {

@@ -1,0 +1,224 @@
+/**
+ * Investments & ownership service.
+ *
+ *  • Investments  — assets the pooled fund is put into (business / land / building).
+ *  • Ownership    — each member's share of the fund, TIME-WEIGHTED by টাকা × সময়
+ *                   (how much they paid and how long it has been working).
+ */
+import { prisma } from '../../config/prisma';
+import { AppError } from '../../utils/AppError';
+
+const DAY = 86_400_000;
+
+type InvestmentInput = {
+  type:           string;
+  title:          string;
+  description?:   string;
+  investedAmount: number;
+  currentValue?:  number;
+  investedAt:     Date;
+  status?:        string;
+  note?:          string;
+};
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function serialize(r: any) {
+  return {
+    id:             r.id,
+    type:           r.type,
+    title:          r.title,
+    description:    r.description ?? '',
+    investedAmount: Number(r.investedAmount),
+    currentValue:   Number(r.currentValue),
+    gain:           Number(r.currentValue) - Number(r.investedAmount),
+    investedAt:     r.investedAt instanceof Date ? r.investedAt.toISOString().split('T')[0] : r.investedAt,
+    status:         r.status,
+    note:           r.note ?? '',
+    createdAt:      r.createdAt,
+    updatedAt:      r.updatedAt,
+  };
+}
+
+export const investmentService = {
+  async list() {
+    const rows = await prisma.investment.findMany({
+      orderBy: [{ investedAt: 'desc' }, { createdAt: 'desc' }],
+    });
+    return rows.map(serialize);
+  },
+
+  async create(input: InvestmentInput) {
+    const row = await prisma.investment.create({
+      data: {
+        type:           input.type as any,
+        title:          input.title,
+        description:    input.description ?? '',
+        investedAmount: input.investedAmount,
+        currentValue:   input.currentValue ?? input.investedAmount,
+        investedAt:     input.investedAt,
+        status:         (input.status ?? 'ACTIVE') as any,
+        note:           input.note ?? '',
+      },
+    });
+    return serialize(row);
+  },
+
+  async update(id: string, input: Partial<InvestmentInput>) {
+    const exists = await prisma.investment.findUnique({ where: { id } });
+    if (!exists) throw AppError.notFound('Investment not found');
+    const row = await prisma.investment.update({
+      where: { id },
+      data: {
+        ...(input.type           !== undefined ? { type: input.type as any } : {}),
+        ...(input.title          !== undefined ? { title: input.title } : {}),
+        ...(input.description     !== undefined ? { description: input.description } : {}),
+        ...(input.investedAmount !== undefined ? { investedAmount: input.investedAmount } : {}),
+        ...(input.currentValue   !== undefined ? { currentValue: input.currentValue } : {}),
+        ...(input.investedAt     !== undefined ? { investedAt: input.investedAt } : {}),
+        ...(input.status         !== undefined ? { status: input.status as any } : {}),
+        ...(input.note           !== undefined ? { note: input.note } : {}),
+      },
+    });
+    return serialize(row);
+  },
+
+  async updateValue(id: string, currentValue: number) {
+    const exists = await prisma.investment.findUnique({ where: { id } });
+    if (!exists) throw AppError.notFound('Investment not found');
+    const row = await prisma.investment.update({ where: { id }, data: { currentValue } });
+    return serialize(row);
+  },
+
+  async remove(id: string) {
+    await prisma.investment.delete({ where: { id } });
+    return { ok: true };
+  },
+
+  async summary() {
+    const rows = await prisma.investment.findMany();
+    let totalInvested = 0, totalCurrentValue = 0;
+    const byType: Record<string, { invested: number; current: number; count: number }> = {};
+    for (const r of rows) {
+      if (r.status === 'CLOSED') continue;
+      const inv = Number(r.investedAmount);
+      const cur = Number(r.currentValue);
+      totalInvested += inv;
+      totalCurrentValue += cur;
+      const t = byType[r.type] ?? { invested: 0, current: 0, count: 0 };
+      t.invested += inv; t.current += cur; t.count += 1;
+      byType[r.type] = t;
+    }
+    return {
+      count: rows.length,
+      totalInvested,
+      totalCurrentValue,
+      totalGain: totalCurrentValue - totalInvested,
+      byType,
+    };
+  },
+
+  /**
+   * Time-weighted ownership table for all members.
+   * weight = Σ (amountPaid × days the money has been held until `asOf`).
+   */
+  async shareTable(asOfInput?: Date) {
+    const asOf = asOfInput ?? new Date();
+    const paid = await prisma.contribution.findMany({
+      where:  { amountPaid: { gt: 0 }, paidAt: { not: null } },
+      select: { memberId: true, amountPaid: true, paidAt: true },
+    });
+    let invRows: Array<{ investedAmount: unknown; currentValue: unknown }> = [];
+    try {
+      invRows = await prisma.investment.findMany({
+        where:  { status: { not: 'CLOSED' } },
+        select: { investedAmount: true, currentValue: true },
+      });
+    } catch {
+      invRows = []; // investments টেবিল এখনো তৈরি হয়নি
+    }
+
+    const cap = new Map<string, number>();
+    const wt  = new Map<string, number>();
+    let totalCapital = 0, totalWeight = 0;
+
+    for (const c of paid) {
+      const amt  = Number(c.amountPaid);
+      const days = Math.max(0, (asOf.getTime() - new Date(c.paidAt as Date).getTime()) / DAY);
+      const w    = amt * days;
+      cap.set(c.memberId, (cap.get(c.memberId) ?? 0) + amt);
+      wt.set(c.memberId,  (wt.get(c.memberId)  ?? 0) + w);
+      totalCapital += amt;
+      totalWeight  += w;
+    }
+
+    let totalInvested = 0, totalCurrentValue = 0;
+    for (const i of invRows) {
+      totalInvested     += Number(i.investedAmount);
+      totalCurrentValue += Number(i.currentValue);
+    }
+    const totalGain = totalCurrentValue - totalInvested;
+
+    const members = [...cap.keys()].map((memberId) => {
+      const capital = cap.get(memberId) ?? 0;
+      const weight  = wt.get(memberId) ?? 0;
+      const share   = totalWeight > 0 ? weight / totalWeight
+                    : totalCapital > 0 ? capital / totalCapital : 0;
+      const shareOfGain = totalGain * share;
+      return {
+        memberId,
+        capital,
+        sharePercent: share * 100,
+        shareOfGain,
+        currentValue: capital + shareOfGain,
+      };
+    });
+
+    return {
+      asOf: asOf.toISOString(),
+      totalCapital,
+      totalInvested,
+      totalCurrentValue,
+      totalGain,
+      members,
+    };
+  },
+
+  /** Admin ownership report — share table joined with member names. */
+  async ownership() {
+    const table = await this.shareTable();
+    const ids = table.members.map((m) => m.memberId);
+    const names = ids.length
+      ? await prisma.memberProfile.findMany({
+          where:  { id: { in: ids } },
+          select: { id: true, membershipNo: true, fullName: true },
+        })
+      : [];
+    const nameMap = new Map(names.map((n) => [n.id, n]));
+    const members = table.members
+      .map((m) => ({
+        ...m,
+        membershipNo: nameMap.get(m.memberId)?.membershipNo ?? '—',
+        fullName:     nameMap.get(m.memberId)?.fullName ?? '—',
+      }))
+      .sort((a, b) => b.capital - a.capital);
+    return { ...table, members };
+  },
+
+  /** One member's equity snapshot (for the member dashboard). */
+  async memberEquity(memberId: string) {
+    const t = await this.shareTable();
+    const m = t.members.find((x) => x.memberId === memberId);
+    return {
+      capital:      m?.capital ?? 0,
+      sharePercent: m?.sharePercent ?? 0,
+      shareOfGain:  m?.shareOfGain ?? 0,
+      currentValue: m?.currentValue ?? (m?.capital ?? 0),
+      fund: {
+        totalCapital:      t.totalCapital,
+        totalInvested:     t.totalInvested,
+        totalCurrentValue: t.totalCurrentValue,
+        totalGain:         t.totalGain,
+      },
+    };
+  },
+};

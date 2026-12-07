@@ -33,6 +33,12 @@ const photoUrl     = z.string().url().optional().nullable();
 const userId       = z.string().uuid().optional();
 const uuidParam    = z.string().uuid('Invalid ID');
 
+// Nominee — all optional, informational
+const nomineeName     = z.string().trim().optional();
+const nomineeRelation = z.string().trim().optional();
+const nomineePhone    = z.preprocess(toAsciiDigits, z.string().trim().optional());
+const nomineeNid      = z.preprocess(toAsciiDigits, z.string().trim().optional());
+
 // ── Create ────────────────────────────────────────────────────────────────────
 
 export const createMemberSchema = z.object({
@@ -48,6 +54,10 @@ export const createMemberSchema = z.object({
       status: status.default(MemberStatus.ACTIVE),
       photoUrl,
       userId,
+      nomineeName,
+      nomineeRelation,
+      nomineePhone,
+      nomineeNid,
       // Optional portal-account creation in the same request
       createAccount:   z.coerce.boolean().optional(),
       accountEmail:    z.string().email('Invalid account email').optional(),
@@ -73,6 +83,10 @@ export const updateMemberSchema = z.object({
     status:                    status.optional(),
     photoUrl,
     userId,
+    nomineeName,
+    nomineeRelation,
+    nomineePhone,
+    nomineeNid,
   }),
 });
 

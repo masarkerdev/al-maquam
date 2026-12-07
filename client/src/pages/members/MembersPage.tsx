@@ -17,6 +17,10 @@ interface Member {
   monthlyContributionAmount: number;
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
   photoUrl?: string;
+  nomineeName?: string;
+  nomineeRelation?: string;
+  nomineePhone?: string;
+  nomineeNid?: string;
   createdAt: string;
 }
 
@@ -37,6 +41,10 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
     address: '',
     joinDate: new Date().toISOString().split('T')[0],
     monthlyContributionAmount: 5000,
+    nomineeName: '',
+    nomineeRelation: '',
+    nomineePhone: '',
+    nomineeNid: '',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -120,6 +128,21 @@ function AddMemberModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
             <label className="text-xs font-medium text-muted-foreground">ঠিকানা</label>
             <input className={inputCls} placeholder="চট্টগ্রাম, বাংলাদেশ"
               value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
+          </div>
+
+          {/* নমিনী */}
+          <div className="pt-3 border-t">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">নমিনী (ঐচ্ছিক)</p>
+            <div className="grid grid-cols-2 gap-4">
+              <input className={inputCls} placeholder="নমিনীর নাম"
+                value={form.nomineeName} onChange={e => setForm(f => ({ ...f, nomineeName: e.target.value }))} />
+              <input className={inputCls} placeholder="সম্পর্ক (যেমন: স্ত্রী)"
+                value={form.nomineeRelation} onChange={e => setForm(f => ({ ...f, nomineeRelation: e.target.value }))} />
+              <input className={inputCls} placeholder="নমিনীর ফোন"
+                value={form.nomineePhone} onChange={e => setForm(f => ({ ...f, nomineePhone: e.target.value }))} />
+              <input className={inputCls} placeholder="NID (ঐচ্ছিক)"
+                value={form.nomineeNid} onChange={e => setForm(f => ({ ...f, nomineeNid: e.target.value }))} />
+            </div>
           </div>
 
           {/* Buttons */}
@@ -212,6 +235,10 @@ function EditMemberModal({ member, onClose, onSuccess }: {
     monthlyContributionAmount: member.monthlyContributionAmount,
     joinDate:                  member.joinDate.split('T')[0],
     status:                    member.status,
+    nomineeName:               member.nomineeName ?? '',
+    nomineeRelation:           member.nomineeRelation ?? '',
+    nomineePhone:              member.nomineePhone ?? '',
+    nomineeNid:                member.nomineeNid ?? '',
   });
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
@@ -307,7 +334,22 @@ function EditMemberModal({ member, onClose, onSuccess }: {
             </div>
           </div>
 
-<div className="flex gap-3 pt-2">
+          {/* নমিনী */}
+          <div className="pt-3 border-t">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">নমিনী (ঐচ্ছিক)</p>
+            <div className="grid grid-cols-2 gap-4">
+              <input className={inputCls} placeholder="নমিনীর নাম"
+                value={form.nomineeName} onChange={e => setForm(f => ({ ...f, nomineeName: e.target.value }))} />
+              <input className={inputCls} placeholder="সম্পর্ক (যেমন: স্ত্রী)"
+                value={form.nomineeRelation} onChange={e => setForm(f => ({ ...f, nomineeRelation: e.target.value }))} />
+              <input className={inputCls} placeholder="নমিনীর ফোন"
+                value={form.nomineePhone} onChange={e => setForm(f => ({ ...f, nomineePhone: e.target.value }))} />
+              <input className={inputCls} placeholder="NID (ঐচ্ছিক)"
+                value={form.nomineeNid} onChange={e => setForm(f => ({ ...f, nomineeNid: e.target.value }))} />
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose}
               className="flex-1 rounded-lg border py-2 text-sm font-medium hover:bg-muted">বাতিল</button>
             <button type="submit" disabled={loading}

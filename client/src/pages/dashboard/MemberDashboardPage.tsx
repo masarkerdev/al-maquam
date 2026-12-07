@@ -20,6 +20,7 @@ import { useAuthStore }             from '@/store/auth.store';
 import { useMemberDashboard, useMemberDue } from '@/hooks/useMemberDashboard';
 import { MemberProfileCard }        from '@/components/member/MemberProfileCard';
 import { ContributionStatsRow }     from '@/components/member/ContributionStatsRow';
+import { MyShareCard }              from '@/components/member/MyShareCard';
 import { ContributionTimeline }     from '@/components/member/ContributionTimeline';
 import { DueContributionsList }     from '@/components/member/DueContributionsList';
 import { PaymentHistory }           from '@/components/member/PaymentHistory';
@@ -102,6 +103,9 @@ export function MemberDashboardPage() {
         dueLoading={dueLoad}
         dashLoading={dashLoad}
       />
+
+      {/* ── আমার অংশীদারিত্ব ─────────────────────────────────────────────────── */}
+      <MyShareCard equity={dashboard?.equity} />
 
       {/* ── 12-month visual timeline ─────────────────────────────────────────── */}
       <ContributionTimeline

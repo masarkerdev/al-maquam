@@ -171,6 +171,12 @@ model MemberProfile {
   status                     MemberStatus @default(ACTIVE)
   photoUrl                   String?      @map("photo_url")
 
+  // Nominee (সদস্যের অবর্তমানে যিনি জমা/অংশ পাবেন)
+  nomineeName     String? @map("nominee_name")
+  nomineeRelation String? @map("nominee_relation")
+  nomineePhone    String? @map("nominee_phone")
+  nomineeNid      String? @map("nominee_nid")
+
   // optional link back to a login account
   userId String? @unique @map("user_id") @db.Uuid
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -390,4 +396,37 @@ model MonthlyRate {
   @@unique([effectiveYear, effectiveMonth], name: "uniq_effective_period")
   @@index([effectiveYear, effectiveMonth])
   @@map("monthly_rates")
+}
+
+enum InvestmentType {
+  BUSINESS
+  LAND
+  BUILDING
+  OTHER
+}
+
+enum InvestmentStatus {
+  ACTIVE
+  SOLD
+  CLOSED
+}
+
+/// An asset/investment the society's pooled fund is put into
+/// (business, land, residential building, etc.).
+model Investment {
+  id             String           @id @default(uuid()) @db.Uuid
+  type           InvestmentType
+  title          String
+  description    String?          @default("")
+  investedAmount Decimal          @map("invested_amount") @db.Decimal(14, 2)
+  currentValue   Decimal          @map("current_value")  @db.Decimal(14, 2)
+  investedAt     DateTime         @map("invested_at")     @db.Date
+  status         InvestmentStatus @default(ACTIVE)
+  note           String?          @default("")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt      @map("updated_at")
+
+  @@index([type])
+  @@index([status])
+  @@map("investments")
 }
