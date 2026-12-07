@@ -21,6 +21,7 @@ import { useMemberDashboard, useMemberDue } from '@/hooks/useMemberDashboard';
 import { MemberProfileCard }        from '@/components/member/MemberProfileCard';
 import { ContributionStatsRow }     from '@/components/member/ContributionStatsRow';
 import { MyShareCard }              from '@/components/member/MyShareCard';
+import { MyShareProjectsCard }      from '@/components/member/MyShareProjectsCard';
 import { ContributionTimeline }     from '@/components/member/ContributionTimeline';
 import { DueContributionsList }     from '@/components/member/DueContributionsList';
 import { PaymentHistory }           from '@/components/member/PaymentHistory';
@@ -106,6 +107,9 @@ export function MemberDashboardPage() {
 
       {/* ── আমার অংশীদারিত্ব ─────────────────────────────────────────────────── */}
       <MyShareCard equity={dashboard?.equity} />
+
+      {/* ── আমার শেয়ার প্রজেক্ট ──────────────────────────────────────────────── */}
+      <MyShareProjectsCard projects={dashboard?.shareProjects} />
 
       {/* ── 12-month visual timeline ─────────────────────────────────────────── */}
       <ContributionTimeline

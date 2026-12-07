@@ -12,6 +12,7 @@ import reportRoutes from '../modules/reports/report.routes';
 import dashboardRoutes from '../modules/dashboard/dashboard.routes';
 import settingsRoutes from '../modules/settings/settings.routes';
 import investmentRoutes from '../modules/investments/investment.routes';
+import shareProjectRoutes from '../modules/share-projects/shareProject.routes';
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use('/reports', reportRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/investments', investmentRoutes);
+router.use('/share-projects', shareProjectRoutes);
 
 export default router;

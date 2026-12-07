@@ -465,3 +465,47 @@ model ProfitDistributionEntry {
   @@index([memberId])
   @@map("profit_distribution_entries")
 }
+
+enum ShareProjectStatus {
+  FUNDING
+  ACTIVE
+  CLOSED
+}
+
+/// A standalone share-unit venture, separate from the general fund.
+/// Members buy whole units at a fixed price, may pay in installments.
+model ShareProject {
+  id           String             @id @default(uuid()) @db.Uuid
+  title        String
+  description  String?            @default("")
+  unitPrice    Decimal            @map("unit_price")    @db.Decimal(14, 2)
+  totalUnits   Int                @map("total_units")
+  currentValue Decimal            @map("current_value") @db.Decimal(14, 2)
+  status       ShareProjectStatus @default(FUNDING)
+  startedAt    DateTime           @map("started_at")    @db.Date
+  note         String?            @default("")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt      @map("updated_at")
+
+  holdings ShareHolding[]
+
+  @@map("share_projects")
+}
+
+/// One member's holding in a share project (committed units + amount paid).
+model ShareHolding {
+  id         String   @id @default(uuid()) @db.Uuid
+  projectId  String   @map("project_id") @db.Uuid
+  memberId   String   @map("member_id")  @db.Uuid
+  units      Int      @default(0)
+  amountPaid Decimal  @map("amount_paid") @default(0) @db.Decimal(14, 2)
+  note       String?  @default("")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt      @map("updated_at")
+
+  project ShareProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, memberId], name: "uniq_project_member")
+  @@index([memberId])
+  @@map("share_holdings")
+}

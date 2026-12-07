@@ -210,6 +210,19 @@ export interface MemberDashboardData {
       totalGain:         number;
     };
   };
+  shareProjects?: {
+    projectId:        string;
+    title:            string;
+    status:           string;
+    unitPrice:        number;
+    units:            number;
+    paidUnits:        number;
+    amountPaid:       number;
+    due:              number;
+    ownershipPercent: number;
+    currentValue:     number;
+    gain:             number;
+  }[];
 }
 
 export interface MemberDueData {
