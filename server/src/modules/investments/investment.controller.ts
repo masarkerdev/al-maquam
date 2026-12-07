@@ -76,4 +76,36 @@ export const investmentController = {
     try { res.json({ success: true, data: await investmentService.remove(req.params.id) }); }
     catch (err) { next(err); }
   },
+
+  // ── Profit distribution ───────────────────────────────────────────────────
+  async listDistributions(_req: Request, res: Response, next: NextFunction) {
+    try { res.json({ success: true, data: await investmentService.listDistributions() }); }
+    catch (err) { next(err); }
+  },
+
+  async getDistribution(req: Request, res: Response, next: NextFunction) {
+    try { res.json({ success: true, data: await investmentService.getDistribution(req.params.id) }); }
+    catch (err) { next(err); }
+  },
+
+  async createDistribution(req: Request, res: Response, next: NextFunction) {
+    try {
+      const b = req.body ?? {};
+      if (!b.title || String(b.title).trim().length < 2) return bad(res, 'শিরোনাম দিন');
+      const total = Number(b.totalProfit);
+      if (!Number.isFinite(total) || total <= 0) return bad(res, 'মোট মুনাফার পরিমাণ দিন');
+      const asOf = new Date(b.asOfDate);
+      if (isNaN(asOf.getTime())) return bad(res, 'তারিখ দিন');
+      const mode = b.mode === 'PAYOUT' ? 'PAYOUT' : 'REINVEST';
+      const data = await investmentService.createDistribution({
+        title: String(b.title).trim(), totalProfit: total, asOfDate: asOf, mode, note: b.note,
+      });
+      res.json({ success: true, data });
+    } catch (err) { next(err); }
+  },
+
+  async deleteDistribution(req: Request, res: Response, next: NextFunction) {
+    try { res.json({ success: true, data: await investmentService.deleteDistribution(req.params.id) }); }
+    catch (err) { next(err); }
+  },
 };

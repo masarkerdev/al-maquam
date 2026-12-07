@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Landmark, Building2, Sprout, Home, Boxes, TrendingUp, TrendingDown,
-  Plus, Pencil, Trash2, RefreshCw, Users, X,
+  Plus, Pencil, Trash2, RefreshCw, Users, X, PieChart, ChevronDown,
 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { formatCurrency } from '@/lib/utils';
@@ -212,6 +212,185 @@ function OwnershipPanel() {
   );
 }
 
+// ── Profit distribution ───────────────────────────────────────────────────────────
+interface Distribution {
+  id: string; title: string; totalProfit: number; asOfDate: string;
+  mode: string; note: string; memberCount: number;
+}
+interface DistEntry { memberId: string; membershipNo: string; fullName: string; sharePercent: number; amount: number; }
+interface DistDetail extends Distribution { entries: DistEntry[]; }
+
+const DIST_MODE: Record<string, { label: string; cls: string }> = {
+  REINVEST: { label: 'পুনঃবিনিয়োগ', cls: 'bg-blue-100 text-blue-700' },
+  PAYOUT:   { label: 'নগদ পরিশোধ',  cls: 'bg-emerald-100 text-emerald-700' },
+};
+
+function DistributionModal({ suggested, onClose, onSaved }: {
+  suggested: number; onClose: () => void; onSaved: () => void;
+}) {
+  const [form, setForm] = useState({
+    title: `${new Date().getFullYear()} সালের মুনাফা`,
+    totalProfit: suggested > 0 ? String(Math.round(suggested)) : '',
+    asOfDate: new Date().toISOString().split('T')[0],
+    mode: 'REINVEST',
+  });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const save = async () => {
+    setErr('');
+    if (form.title.trim().length < 2) { setErr('শিরোনাম দিন'); return; }
+    if (!form.totalProfit || Number(form.totalProfit) <= 0) { setErr('মোট মুনাফার পরিমাণ দিন'); return; }
+    setBusy(true);
+    try {
+      await apiClient.post('/investments/distributions', {
+        title: form.title.trim(), totalProfit: Number(form.totalProfit),
+        asOfDate: form.asOfDate, mode: form.mode,
+      });
+      onSaved();
+    } catch (e: unknown) {
+      setErr((e as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message ?? 'সেভ করা যায়নি');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="w-full max-w-md rounded-2xl bg-card p-6 shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-base font-semibold">নতুন মুনাফা বণ্টন</h3>
+          <button onClick={onClose}><X className="h-5 w-5 text-muted-foreground" /></button>
+        </div>
+        {err && <div className="mb-3 rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{err}</div>}
+        <div className="space-y-3">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground">শিরোনাম</span>
+            <input className={inputCls} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-muted-foreground">মোট মুনাফা (৳)</span>
+            <input type="number" className={inputCls} value={form.totalProfit}
+              onChange={e => setForm(f => ({ ...f, totalProfit: e.target.value }))} />
+            {suggested > 0 && <span className="text-[11px] text-muted-foreground">বর্তমান বৃদ্ধি: {formatCurrency(suggested)}</span>}
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium text-muted-foreground">হিসাবের তারিখ</span>
+              <input type="date" className={inputCls} value={form.asOfDate}
+                onChange={e => setForm(f => ({ ...f, asOfDate: e.target.value }))} />
+            </label>
+            <label className="space-y-1.5">
+              <span className="text-xs font-medium text-muted-foreground">ধরন</span>
+              <select className={inputCls} value={form.mode} onChange={e => setForm(f => ({ ...f, mode: e.target.value }))}>
+                <option value="REINVEST">পুনঃবিনিয়োগ</option>
+                <option value="PAYOUT">নগদ পরিশোধ</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onClose} className="rounded-xl border px-4 py-2 text-sm font-medium hover:bg-muted">বাতিল</button>
+          <button onClick={save} disabled={busy}
+            className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+            {busy ? 'হিসাব হচ্ছে…' : 'বণ্টন করুন'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DistributionRow({ d, onDelete }: { d: Distribution; onDelete: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const detail = useQuery({
+    queryKey: ['investments', 'distribution', d.id],
+    queryFn: async () => (await apiClient.get(`/investments/distributions/${d.id}`)).data.data as DistDetail,
+    enabled: open, retry: false,
+  });
+  const mm = DIST_MODE[d.mode] ?? DIST_MODE.REINVEST;
+  return (
+    <div className="rounded-xl border">
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <button onClick={() => setOpen(o => !o)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold">{d.title}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${mm.cls}`}>{mm.label}</span>
+            </div>
+            <div className="text-xs text-muted-foreground">{d.asOfDate} · {d.memberCount} জন</div>
+          </div>
+        </button>
+        <span className="font-bold text-primary">{formatCurrency(d.totalProfit)}</span>
+        <button title="মুছুন" onClick={() => onDelete(d.id)}
+          className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+      </div>
+      {open && (
+        <div className="border-t px-4 py-3">
+          {detail.isLoading ? <div className="h-16 animate-pulse rounded bg-muted" /> : (
+            <table className="w-full text-sm">
+              <thead><tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-1.5 pr-3">সদস্য</th>
+                <th className="py-1.5 px-3 text-right">শেয়ার %</th>
+                <th className="py-1.5 pl-3 text-right">প্রাপ্য</th>
+              </tr></thead>
+              <tbody>
+                {(detail.data?.entries ?? []).map(e => (
+                  <tr key={e.memberId} className="border-b last:border-0">
+                    <td className="py-1.5 pr-3">{e.fullName} <span className="text-xs text-muted-foreground">({e.membershipNo})</span></td>
+                    <td className="py-1.5 px-3 text-right">{e.sharePercent.toFixed(2)}%</td>
+                    <td className="py-1.5 pl-3 text-right font-semibold">{formatCurrency(e.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DistributionsPanel({ suggested }: { suggested: number }) {
+  const qc = useQueryClient();
+  const [modal, setModal] = useState(false);
+  const list = useQuery({
+    queryKey: ['investments', 'distributions'],
+    queryFn: async () => (await apiClient.get('/investments/distributions')).data.data as Distribution[],
+    retry: false,
+  });
+  const del = async (id: string) => {
+    if (!window.confirm('এই বণ্টন মুছে ফেলবেন?')) return;
+    await apiClient.delete(`/investments/distributions/${id}`);
+    qc.invalidateQueries({ queryKey: ['investments', 'distributions'] });
+  };
+  const rows = list.data ?? [];
+  return (
+    <div className="rounded-2xl border bg-card p-5 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <PieChart className="h-5 w-5 text-muted-foreground" />
+          <h3 className="text-base font-semibold">মুনাফা বণ্টন</h3>
+        </div>
+        <button onClick={() => setModal(true)}
+          className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+          <Plus className="h-4 w-4" />নতুন বণ্টন
+        </button>
+      </div>
+      {rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">এখনো কোনো বণ্টন হয়নি।</p>
+      ) : (
+        <div className="grid gap-2">
+          {rows.map(d => <DistributionRow key={d.id} d={d} onDelete={del} />)}
+        </div>
+      )}
+      {modal && (
+        <DistributionModal suggested={suggested} onClose={() => setModal(false)}
+          onSaved={() => { qc.invalidateQueries({ queryKey: ['investments', 'distributions'] }); setModal(false); }} />
+      )}
+    </div>
+  );
+}
+
 // ── Main page ────────────────────────────────────────────────────────────────────
 export function InvestmentsPage() {
   const qc = useQueryClient();
@@ -315,6 +494,8 @@ export function InvestmentsPage() {
       </div>
 
       <OwnershipPanel />
+
+      <DistributionsPanel suggested={summary.data?.totalGain ?? 0} />
 
       {modal.open && (
         <InvestmentModal edit={modal.edit} onClose={() => setModal({ open: false, edit: null })} onSaved={refresh} />

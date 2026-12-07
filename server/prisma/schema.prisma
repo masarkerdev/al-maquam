@@ -430,3 +430,38 @@ model Investment {
   @@index([status])
   @@map("investments")
 }
+
+enum DistributionMode {
+  REINVEST
+  PAYOUT
+}
+
+/// A profit-distribution event: a total profit split among members by their
+/// time-weighted share as of `asOfDate`.
+model ProfitDistribution {
+  id          String           @id @default(uuid()) @db.Uuid
+  title       String
+  totalProfit Decimal          @map("total_profit") @db.Decimal(14, 2)
+  asOfDate    DateTime         @map("as_of_date")   @db.Date
+  mode        DistributionMode @default(REINVEST)
+  note        String?          @default("")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  entries ProfitDistributionEntry[]
+
+  @@map("profit_distributions")
+}
+
+model ProfitDistributionEntry {
+  id             String  @id @default(uuid()) @db.Uuid
+  distributionId String  @map("distribution_id") @db.Uuid
+  memberId       String  @map("member_id")       @db.Uuid
+  sharePercent   Decimal @map("share_percent")   @db.Decimal(8, 4)
+  amount         Decimal @db.Decimal(14, 2)
+
+  distribution ProfitDistribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
+
+  @@index([distributionId])
+  @@index([memberId])
+  @@map("profit_distribution_entries")
+}

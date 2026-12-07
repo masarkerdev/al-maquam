@@ -208,11 +208,15 @@ export const investmentService = {
   async memberEquity(memberId: string) {
     const t = await this.shareTable();
     const m = t.members.find((x) => x.memberId === memberId);
+    const distributions = await this.memberDistributions(memberId);
+    const totalDistributed = distributions.reduce((s, d) => s + d.amount, 0);
     return {
       capital:      m?.capital ?? 0,
       sharePercent: m?.sharePercent ?? 0,
       shareOfGain:  m?.shareOfGain ?? 0,
       currentValue: m?.currentValue ?? (m?.capital ?? 0),
+      totalDistributed,
+      distributions,
       fund: {
         totalCapital:      t.totalCapital,
         totalInvested:     t.totalInvested,
@@ -221,4 +225,109 @@ export const investmentService = {
       },
     };
   },
+
+  // ── Profit distribution ───────────────────────────────────────────────────
+  async listDistributions() {
+    try {
+      const rows = await prisma.profitDistribution.findMany({
+        orderBy: { asOfDate: 'desc' },
+        include: { _count: { select: { entries: true } } },
+      });
+      return rows.map((r: any) => ({
+        id:          r.id,
+        title:       r.title,
+        totalProfit: Number(r.totalProfit),
+        asOfDate:    toDateStr(r.asOfDate),
+        mode:        r.mode,
+        note:        r.note ?? '',
+        memberCount: r._count.entries,
+        createdAt:   r.createdAt,
+      }));
+    } catch {
+      return [];
+    }
+  },
+
+  async getDistribution(id: string) {
+    const d: any = await prisma.profitDistribution.findUnique({
+      where: { id }, include: { entries: true },
+    });
+    if (!d) throw AppError.notFound('Distribution not found');
+    const ids = d.entries.map((e: any) => e.memberId);
+    const names = ids.length
+      ? await prisma.memberProfile.findMany({
+          where: { id: { in: ids } }, select: { id: true, membershipNo: true, fullName: true },
+        })
+      : [];
+    const nameMap = new Map(names.map((n) => [n.id, n]));
+    return {
+      id:          d.id,
+      title:       d.title,
+      totalProfit: Number(d.totalProfit),
+      asOfDate:    toDateStr(d.asOfDate),
+      mode:        d.mode,
+      note:        d.note ?? '',
+      createdAt:   d.createdAt,
+      entries: d.entries
+        .map((e: any) => ({
+          memberId:     e.memberId,
+          membershipNo: nameMap.get(e.memberId)?.membershipNo ?? '—',
+          fullName:     nameMap.get(e.memberId)?.fullName ?? '—',
+          sharePercent: Number(e.sharePercent),
+          amount:       Number(e.amount),
+        }))
+        .sort((a: any, b: any) => b.amount - a.amount),
+    };
+  },
+
+  async createDistribution(input: { title: string; totalProfit: number; asOfDate: string | Date; mode: string; note?: string }) {
+    const asOf  = new Date(input.asOfDate);
+    const table = await this.shareTable(asOf);
+    const entries = table.members
+      .filter((m) => m.sharePercent > 0)
+      .map((m) => ({
+        memberId:     m.memberId,
+        sharePercent: Math.round(m.sharePercent * 10000) / 10000,
+        amount:       Math.round(input.totalProfit * (m.sharePercent / 100) * 100) / 100,
+      }));
+    const d = await prisma.profitDistribution.create({
+      data: {
+        title:       input.title,
+        totalProfit: input.totalProfit,
+        asOfDate:    asOf,
+        mode:        input.mode as any,
+        note:        input.note ?? '',
+        entries:     { create: entries },
+      },
+    });
+    return this.getDistribution(d.id);
+  },
+
+  async deleteDistribution(id: string) {
+    await prisma.profitDistribution.delete({ where: { id } });
+    return { ok: true };
+  },
+
+  async memberDistributions(memberId: string) {
+    try {
+      const rows: any[] = await prisma.profitDistributionEntry.findMany({
+        where:   { memberId },
+        include: { distribution: true },
+        orderBy: { distribution: { asOfDate: 'desc' } },
+      });
+      return rows.map((e) => ({
+        title:        e.distribution.title,
+        asOfDate:     toDateStr(e.distribution.asOfDate),
+        mode:         e.distribution.mode as string,
+        sharePercent: Number(e.sharePercent),
+        amount:       Number(e.amount),
+      }));
+    } catch {
+      return [];
+    }
+  },
 };
+
+function toDateStr(d: unknown): string {
+  return d instanceof Date ? d.toISOString().split('T')[0] : String(d);
+}

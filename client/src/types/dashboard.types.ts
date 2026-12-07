@@ -191,10 +191,18 @@ export interface MemberDashboardData {
     netBalance:         number;
   };
   equity?: {
-    capital:      number;
-    sharePercent: number;
-    shareOfGain:  number;
-    currentValue: number;
+    capital:          number;
+    sharePercent:     number;
+    shareOfGain:      number;
+    currentValue:     number;
+    totalDistributed: number;
+    distributions: {
+      title:        string;
+      asOfDate:     string;
+      mode:         string;
+      sharePercent: number;
+      amount:       number;
+    }[];
     fund: {
       totalCapital:      number;
       totalInvested:     number;

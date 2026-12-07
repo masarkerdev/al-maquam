@@ -43,6 +43,28 @@ export function MyShareCard({ equity }: { equity?: MemberDashboardData['equity']
             <> (বিনিয়োগে {fund.totalGain >= 0 ? 'বৃদ্ধি' : 'হ্রাস'} {formatCurrency(Math.abs(fund.totalGain))})</>
           )}। আপনার জমার পরিমাণ ও সময় অনুযায়ী আপনার অংশ হিসাব করা হয়।
         </div>
+
+        {equity.distributions.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-semibold text-muted-foreground">প্রাপ্ত মুনাফা বণ্টন</p>
+              <p className="text-xs font-bold text-emerald-600">{formatCurrency(equity.totalDistributed)}</p>
+            </div>
+            <div className="divide-y rounded-xl border">
+              {equity.distributions.map((d, i) => (
+                <div key={i} className="flex items-center justify-between px-3 py-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="font-medium">{d.title}</span>
+                    <span className="ml-1 text-[11px] text-muted-foreground">
+                      · {d.asOfDate} · {d.mode === 'PAYOUT' ? 'নগদ' : 'পুনঃবিনিয়োগ'}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-semibold">{formatCurrency(d.amount)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
