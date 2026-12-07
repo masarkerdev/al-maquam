@@ -18,6 +18,11 @@ export const investmentController = {
     catch (err) { next(err); }
   },
 
+  async treasury(_req: Request, res: Response, next: NextFunction) {
+    try { res.json({ success: true, data: await investmentService.treasury() }); }
+    catch (err) { next(err); }
+  },
+
   async ownership(_req: Request, res: Response, next: NextFunction) {
     try { res.json({ success: true, data: await investmentService.ownership() }); }
     catch (err) { next(err); }

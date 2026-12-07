@@ -11,6 +11,7 @@ interface FoundationSettings {
   phone:       string;
   email:       string;
   monthlyRate: number;
+  investmentCeilingPercent?: number;
 }
 
 // ── Defaults (shown until the backend responds) ───────────────────────────────
@@ -20,6 +21,7 @@ const DEFAULTS: FoundationSettings = {
   phone:       '',
   email:       '',
   monthlyRate: 5000,
+  investmentCeilingPercent: 85,
 };
 
 // ── Shared settings query ─────────────────────────────────────────────────────
@@ -203,17 +205,19 @@ function ContributionSection() {
   const [newRate,  setNewRate]  = useState<string>('');
   const [rowErr,   setRowErr]   = useState('');
   const [rowBusy,  setRowBusy]  = useState(false);
+  const [ceiling,  setCeiling]  = useState<number | null>(null);
 
   if (isLoading) return <FormSkeleton rows={2} />;
 
-  const baseRate = rate ?? data?.monthlyRate ?? DEFAULTS.monthlyRate;
+  const baseRate   = rate ?? data?.monthlyRate ?? DEFAULTS.monthlyRate;
+  const ceilingPct = ceiling ?? data?.investmentCeilingPercent ?? 85;
   const schedule = sched.data ?? [];
   const effectiveNow = resolveRate(baseRate, schedule, now.getFullYear(), now.getMonth() + 1);
 
   const handleSaveBase = async () => {
     setError('');
     try {
-      await apiClient.put('/settings', { monthlyRate: baseRate });
+      await apiClient.put('/settings', { monthlyRate: baseRate, investmentCeilingPercent: ceilingPct });
       queryClient.invalidateQueries({ queryKey: ['settings'] });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -276,6 +280,16 @@ function ContributionSection() {
         <p className="text-xs text-muted-foreground">
           কোনো পরিবর্তন-সূচি কার্যকর হওয়ার আগের মাসগুলোতে এই হার ধরা হয়।
         </p>
+
+        <Field label="বিনিয়োগের সর্বোচ্চ সীমা (হাতে নগদের %)">
+          <input type="number" min="1" max="100" className={inputCls}
+            value={ceilingPct}
+            onChange={e => setCeiling(Number(e.target.value))} />
+        </Field>
+        <p className="text-xs text-muted-foreground">
+          হাতে নগদের এই শতাংশ পর্যন্ত বিনিয়োগ করা যাবে; বাকিটা রিজার্ভ থাকবে (ডিফল্ট ৮৫%)।
+        </p>
+
         <SaveButton saved={saved} onClick={handleSaveBase} />
       </div>
 

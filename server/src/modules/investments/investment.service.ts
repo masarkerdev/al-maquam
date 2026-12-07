@@ -7,6 +7,7 @@
  */
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/AppError';
+import { ExpenseStatus } from '@prisma/client';
 
 const DAY = 86_400_000;
 
@@ -48,6 +49,12 @@ export const investmentService = {
   },
 
   async create(input: InvestmentInput) {
+    const t = await this.treasury();
+    if (input.investedAmount > t.availableToInvest + 0.5) {
+      throw AppError.badRequest(
+        `সর্বোচ্চ ৳${Math.floor(t.availableToInvest).toLocaleString('en-US')} বিনিয়োগ করা যাবে (হাতে নগদের ${t.ceilingPct}%)। অন্তত ${t.reservePct}% রিজার্ভ রাখতে হবে।`,
+      );
+    }
     const row = await prisma.investment.create({
       data: {
         type:           input.type as any,
@@ -66,6 +73,17 @@ export const investmentService = {
   async update(id: string, input: Partial<InvestmentInput>) {
     const exists = await prisma.investment.findUnique({ where: { id } });
     if (!exists) throw AppError.notFound('Investment not found');
+    if (input.investedAmount !== undefined) {
+      const delta = Number(input.investedAmount) - Number(exists.investedAmount);
+      if (delta > 0) {
+        const t = await this.treasury();
+        if (delta > t.availableToInvest + 0.5) {
+          throw AppError.badRequest(
+            `বিনিয়োগ আর সর্বোচ্চ ৳${Math.floor(t.availableToInvest).toLocaleString('en-US')} বাড়ানো যাবে (হাতে নগদের ${t.ceilingPct}% সীমা)।`,
+          );
+        }
+      }
+    }
     const row = await prisma.investment.update({
       where: { id },
       data: {
@@ -92,6 +110,46 @@ export const investmentService = {
   async remove(id: string) {
     await prisma.investment.delete({ where: { id } });
     return { ok: true };
+  },
+
+  /**
+   * Treasury / cash position of the GENERAL fund (share projects excluded).
+   *   cash in hand = (চাঁদা + অনুদান) − খরচ − সক্রিয় বিনিয়োগ
+   *   invest ceiling = ceilingPct% × (আয় − খরচ)   [default 85%]
+   */
+  async treasury() {
+    const [contribAgg, donationAgg, expenseAgg] = await Promise.all([
+      prisma.contribution.aggregate({ _sum: { amountPaid: true } }),
+      prisma.donation.aggregate({ _sum: { amount: true } }),
+      prisma.expense.aggregate({ _sum: { amount: true }, where: { status: { in: [ExpenseStatus.APPROVED, ExpenseStatus.PAID] } } }),
+    ]);
+    const income   = Number(contribAgg._sum.amountPaid ?? 0) + Number(donationAgg._sum.amount ?? 0);
+    const expenses = Number(expenseAgg._sum.amount ?? 0);
+
+    let invested = 0;
+    try {
+      const invAgg = await prisma.investment.aggregate({ _sum: { investedAmount: true }, where: { status: 'ACTIVE' as any } });
+      invested = Number(invAgg._sum.investedAmount ?? 0);
+    } catch { invested = 0; }
+
+    let ceilingPct = 85;
+    try {
+      const s: any = await prisma.setting.findFirst({ select: { investmentCeilingPercent: true } });
+      const v = s ? Number(s.investmentCeilingPercent) : 85;
+      if (Number.isFinite(v) && v > 0 && v <= 100) ceilingPct = v;
+    } catch { ceilingPct = 85; }
+
+    const base              = income - expenses;
+    const investCeiling     = Math.max(0, base * (ceilingPct / 100));
+    const cashInHand        = base - invested;
+    const availableToInvest = Math.max(0, investCeiling - invested);
+    const reservePct        = 100 - ceilingPct;
+    const reserveAmount     = Math.max(0, base * (reservePct / 100));
+
+    return {
+      income, expenses, base, invested,
+      cashInHand, ceilingPct, investCeiling, availableToInvest, reservePct, reserveAmount,
+    };
   },
 
   async summary() {

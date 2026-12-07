@@ -10,12 +10,19 @@ type SettingsInput = {
   phone?:       string;
   email?:       string;
   monthlyRate?: number;
+  investmentCeilingPercent?: number;
 };
 
 async function getOrCreateRow() {
   const existing = await prisma.setting.findFirst();
   if (existing) return existing;
   return prisma.setting.create({ data: {} });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function ceilingPct(row: any): number {
+  const v = Number(row?.investmentCeilingPercent);
+  return Number.isFinite(v) && v > 0 && v <= 100 ? v : 85;
 }
 
 export const settingsService = {
@@ -27,6 +34,7 @@ export const settingsService = {
       phone:       s.phone ?? '',
       email:       s.email ?? '',
       monthlyRate: Number(s.monthlyRate),
+      investmentCeilingPercent: ceilingPct(s),
     };
   },
 
@@ -40,7 +48,9 @@ export const settingsService = {
         ...(input.phone       !== undefined ? { phone:       input.phone }       : {}),
         ...(input.email       !== undefined ? { email:       input.email }       : {}),
         ...(input.monthlyRate !== undefined ? { monthlyRate: input.monthlyRate } : {}),
-      },
+        ...(input.investmentCeilingPercent !== undefined
+          ? { investmentCeilingPercent: input.investmentCeilingPercent } : {}),
+      } as any,
     });
     return {
       name:        s.name,
@@ -48,6 +58,7 @@ export const settingsService = {
       phone:       s.phone ?? '',
       email:       s.email ?? '',
       monthlyRate: Number(s.monthlyRate),
+      investmentCeilingPercent: ceilingPct(s),
     };
   },
 
@@ -57,7 +68,8 @@ export const settingsService = {
       const rows = await prisma.monthlyRate.findMany({
         orderBy: [{ effectiveYear: 'asc' }, { effectiveMonth: 'asc' }],
       });
-      return rows.map((r) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return rows.map((r: any) => ({
         id:             r.id,
         effectiveYear:  r.effectiveYear,
         effectiveMonth: r.effectiveMonth,

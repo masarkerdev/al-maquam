@@ -15,6 +15,7 @@ router.use(rbacGuard(RoleName.SUPER_ADMIN, RoleName.ADMIN));
 
 router.get('/',          investmentController.list);
 router.get('/summary',   investmentController.summary);
+router.get('/treasury',  investmentController.treasury);
 router.get('/ownership', investmentController.ownership);
 
 // Profit distribution (literal paths before /:id)

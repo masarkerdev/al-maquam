@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Landmark, Building2, Sprout, Home, Boxes, TrendingUp, TrendingDown,
-  Plus, Pencil, Trash2, RefreshCw, Users, X, PieChart, ChevronDown,
+  Plus, Pencil, Trash2, RefreshCw, Users, X, PieChart, ChevronDown, Wallet,
 } from 'lucide-react';
 import { apiClient } from '@/api/client';
 import { formatCurrency } from '@/lib/utils';
@@ -16,6 +16,11 @@ interface Investment {
 interface Summary {
   count: number; totalInvested: number; totalCurrentValue: number; totalGain: number;
   byType: Record<string, { invested: number; current: number; count: number }>;
+}
+interface Treasury {
+  income: number; expenses: number; base: number; invested: number;
+  cashInHand: number; ceilingPct: number; investCeiling: number;
+  availableToInvest: number; reservePct: number; reserveAmount: number;
 }
 interface OwnershipRow {
   memberId: string; membershipNo: string; fullName: string;
@@ -65,9 +70,43 @@ function SummaryTiles({ s }: { s?: Summary }) {
   );
 }
 
+// ── Treasury (cash position) ───────────────────────────────────────────────────────
+function TreasuryCard({ t }: { t?: Treasury }) {
+  if (!t) return null;
+  const tiles = [
+    { label: 'নগদ আয়', value: t.income, cls: 'text-emerald-600' },
+    { label: 'খরচ', value: t.expenses, cls: 'text-red-600' },
+    { label: 'সক্রিয় বিনিয়োগ', value: t.invested, cls: 'text-foreground' },
+    { label: 'হাতে নগদ', value: t.cashInHand, cls: 'text-primary' },
+  ];
+  return (
+    <div className="rounded-2xl border bg-card p-5 shadow-sm">
+      <div className="mb-3 flex items-center gap-2">
+        <Wallet className="h-5 w-5 text-muted-foreground" />
+        <h3 className="text-base font-semibold">তহবিল হিসাব</h3>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tiles.map(x => (
+          <div key={x.label} className="rounded-xl border p-3">
+            <p className="text-[11px] text-muted-foreground">{x.label}</p>
+            <p className={`mt-1 text-lg font-bold ${x.cls}`}>{formatCurrency(x.value)}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary/5 border border-primary/20 px-4 py-3 text-sm">
+        <span>এখন <b>বিনিয়োগযোগ্য</b> (হাতে নগদের {t.ceilingPct}%)</span>
+        <span className="text-lg font-bold text-primary">{formatCurrency(t.availableToInvest)}</span>
+      </div>
+      <p className="mt-1.5 text-xs text-muted-foreground">
+        অন্তত {t.reservePct}% ({formatCurrency(t.reserveAmount)}) নগদ রিজার্ভ রাখা হয় — এর বেশি বিনিয়োগ করা যাবে না।
+      </p>
+    </div>
+  );
+}
+
 // ── Add / Edit modal ─────────────────────────────────────────────────────────────
-function InvestmentModal({ edit, onClose, onSaved }: {
-  edit: Investment | null; onClose: () => void; onSaved: () => void;
+function InvestmentModal({ edit, available, onClose, onSaved }: {
+  edit: Investment | null; available?: number; onClose: () => void; onSaved: () => void;
 }) {
   const [form, setForm] = useState({
     type: edit?.type ?? 'BUSINESS',
@@ -131,6 +170,9 @@ function InvestmentModal({ edit, onClose, onSaved }: {
             <span className="text-xs font-medium text-muted-foreground">বিনিয়োগের পরিমাণ (৳)</span>
             <input type="number" className={inputCls} value={form.investedAmount}
               onChange={e => setForm(f => ({ ...f, investedAmount: e.target.value }))} />
+            {!edit && available !== undefined && (
+              <span className="text-[11px] text-muted-foreground">এখন সর্বোচ্চ {formatCurrency(available)} বিনিয়োগযোগ্য</span>
+            )}
           </label>
           <label className="space-y-1.5">
             <span className="text-xs font-medium text-muted-foreground">বর্তমান মূল্য (৳)</span>
@@ -404,6 +446,11 @@ export function InvestmentsPage() {
     queryFn: async () => (await apiClient.get('/investments/summary')).data.data as Summary,
     retry: false,
   });
+  const treasury = useQuery({
+    queryKey: ['investments', 'treasury'],
+    queryFn: async () => (await apiClient.get('/investments/treasury')).data.data as Treasury,
+    retry: false,
+  });
 
   const [modal, setModal] = useState<{ open: boolean; edit: Investment | null }>({ open: false, edit: null });
 
@@ -441,6 +488,8 @@ export function InvestmentsPage() {
           <Plus className="h-4 w-4" />নতুন বিনিয়োগ
         </button>
       </div>
+
+      <TreasuryCard t={treasury.data} />
 
       <SummaryTiles s={summary.data} />
 
@@ -498,7 +547,8 @@ export function InvestmentsPage() {
       <DistributionsPanel suggested={summary.data?.totalGain ?? 0} />
 
       {modal.open && (
-        <InvestmentModal edit={modal.edit} onClose={() => setModal({ open: false, edit: null })} onSaved={refresh} />
+        <InvestmentModal edit={modal.edit} available={treasury.data?.availableToInvest}
+          onClose={() => setModal({ open: false, edit: null })} onSaved={refresh} />
       )}
     </div>
   );
