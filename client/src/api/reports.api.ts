@@ -35,7 +35,7 @@ export async function downloadExcel(
   }
 
   const response = await apiClient.get(`/reports/${endpoint}`, {
-    params,
+    params: cleanParams,
     responseType: 'blob',
     headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
   });

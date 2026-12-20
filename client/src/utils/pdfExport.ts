@@ -3,17 +3,8 @@
  * Generated in the browser — no server round-trip needed.
  */
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import html2canvas from "html2canvas";
 import { formatCurrency } from "@/lib/utils";
-
-const C_HEADER: [number, number, number] = [30, 41, 59]; // slate-800
-const C_WHITE: [number, number, number] = [255, 255, 255];
-const C_BLUE: [number, number, number] = [29, 78, 216]; // blue-700
-const C_EVEN: [number, number, number] = [248, 250, 252]; // slate-50
-const C_FOOT_B: [number, number, number] = [239, 246, 255]; // blue-50
-const C_FOOT_T: [number, number, number] = [29, 78, 216];
-const C_MUTED: [number, number, number] = [100, 116, 139]; // slate-500
 
 export interface PdfColumn {
   header: string;
@@ -38,121 +29,117 @@ export interface PdfExportOptions {
   landscape?: boolean;
 }
 
-export function exportToPdf(opts: PdfExportOptions) {
-  const doc = new jsPDF({
-    orientation: opts.landscape ? "landscape" : "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-  const pw = doc.internal.pageSize.getWidth();
-  const mg = 14;
-  let y = mg;
+function esc(s: unknown): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
 
-  // Header banner
-  doc.setFillColor(...C_HEADER);
-  doc.rect(0, 0, pw, 16, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(11);
-  doc.setTextColor(...C_WHITE);
-  doc.text("Al Maqam Foundation Management System", pw / 2, 10, {
-    align: "center",
-  });
-  y = 22;
-
-  // Title
-  doc.setFontSize(14);
-  doc.setTextColor(15, 23, 42);
-  doc.text(opts.title, pw / 2, y, { align: "center" });
-  y += 7;
-
-  // Subtitle + date
+// রিপোর্ট PDF — অফ-স্ক্রিন HTML টেবিল → html2canvas → multi-page A4 (বাংলা ফন্ট ঠিকভাবে আসে)
+export async function exportToPdf(opts: PdfExportOptions) {
   const sub = [
     opts.subtitle,
-    `Generated: ${new Date().toLocaleDateString("en-BD", { year: "numeric", month: "long", day: "numeric" })}`,
+    `তৈরি: ${new Date().toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" })}`,
   ]
     .filter(Boolean)
-    .join("  |  ");
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...C_MUTED);
-  doc.text(sub, pw / 2, y, { align: "center" });
-  y += 8;
+    .join("  ·  ");
 
-  // Format rows
-  const bodyRows = opts.rows.map((row) => {
-    const out: Record<string, unknown> = {};
-    for (const col of opts.columns) {
-      const v = row[col.dataKey];
-      out[col.dataKey] =
-        col.currency && typeof v === "number" ? formatCurrency(v) : (v ?? "");
-    }
-    return out;
-  });
+  const headCells = opts.columns
+    .map((c) => {
+      const align = c.align ?? (c.currency ? "right" : "left");
+      return `<th style="background:#1d4ed8;color:#fff;font-weight:700;padding:7px 8px;border:1px solid #1d4ed8;text-align:${align};white-space:nowrap;">${esc(c.header)}</th>`;
+    })
+    .join("");
 
-  autoTable(doc, {
-    startY: y,
-    margin: { left: mg, right: mg },
-    columns: opts.columns.map((c) => ({
-      header: c.header,
-      dataKey: c.dataKey,
-    })),
-    body: bodyRows,
-    styles: { fontSize: 8.5, cellPadding: 2.5, overflow: "linebreak" },
-    headStyles: {
-      fillColor: C_BLUE,
-      textColor: C_WHITE,
-      fontStyle: "bold",
-      halign: "center",
-      fontSize: 9,
-    },
-    alternateRowStyles: { fillColor: C_EVEN },
-    didParseCell: (data) => {
-      const col = opts.columns[data.column.index];
-      if (
-        data.section === "body" &&
-        (col?.align === "right" || col?.currency)
-      ) {
-        data.cell.styles.halign = "right";
+  const bodyHtml = opts.rows
+    .map((row, ri) => {
+      const bg = ri % 2 ? "#f1f5f9" : "#ffffff";
+      const cells = opts.columns
+        .map((c) => {
+          const v = row[c.dataKey];
+          const txt = c.currency && typeof v === "number" ? formatCurrency(v) : String(v ?? "");
+          const align = c.align ?? (c.currency ? "right" : "left");
+          return `<td style="padding:6px 8px;border:1px solid #e2e8f0;text-align:${align};">${esc(txt)}</td>`;
+        })
+        .join("");
+      return `<tr style="background:${bg};">${cells}</tr>`;
+    })
+    .join("");
+
+  const summaryHtml = opts.summaryRows?.length
+    ? `<div style="margin-top:14px;">${opts.summaryRows
+        .map((s) => {
+          const val = typeof s.value === "number" ? formatCurrency(s.value) : String(s.value);
+          return `<div style="display:flex;justify-content:space-between;background:#eef2f7;border:1px solid #e2e8f0;padding:6px 10px;font-weight:700;font-size:13px;margin-top:3px;"><span>${esc(s.label)}</span><span>${esc(val)}</span></div>`;
+        })
+        .join("")}</div>`
+    : "";
+
+  const width = opts.landscape ? 1040 : 740;
+  const host = document.createElement("div");
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;background:#ffffff;`;
+  host.innerHTML = `
+    <div style="font-family:'Hind Siliguri',sans-serif;width:${width}px;background:#fff;color:#0f172a;padding:22px;box-sizing:border-box;">
+      <div style="background:#0f172a;color:#fff;text-align:center;padding:9px;border-radius:6px;font-weight:700;font-size:15px;">আল মাক্‌বাম ফাউন্ডেশন</div>
+      <h2 style="text-align:center;margin:14px 0 2px;font-size:18px;font-weight:700;">${esc(opts.title)}</h2>
+      <p style="text-align:center;color:#64748b;font-size:12px;margin:0 0 16px;">${esc(sub)}</p>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead><tr>${headCells}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+      </table>
+      ${summaryHtml}
+      <p style="text-align:center;color:#94a3b8;font-size:10px;margin-top:16px;">আল মাক্‌বাম ফাউন্ডেশন ম্যানেজমেন্ট সিস্টেম</p>
+    </div>`;
+  document.body.appendChild(host);
+
+  try {
+    try {
+      if (document.fonts?.load) {
+        await Promise.all([
+          document.fonts.load("400 12px 'Hind Siliguri'"),
+          document.fonts.load("700 15px 'Hind Siliguri'"),
+        ]);
       }
-    },
-  });
+      if (document.fonts?.ready) await document.fonts.ready;
+    } catch {
+      /* ignore */
+    }
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
 
-  // Summary rows
-  if (opts.summaryRows?.length) {
-    const fy =
-      (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable
-        .finalY + 5;
-    opts.summaryRows.forEach((s, i) => {
-      const yy = fy + i * 7;
-      doc.setFillColor(...C_FOOT_B);
-      doc.rect(mg, yy - 4, pw - mg * 2, 6, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
-      doc.setTextColor(...C_FOOT_T);
-      doc.text(s.label, mg + 2, yy);
-      const val =
-        typeof s.value === "number" ? formatCurrency(s.value) : String(s.value);
-      doc.text(val, pw - mg - 2, yy, { align: "right" });
+    const canvas = await html2canvas(host, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+      logging: false,
     });
-  }
 
-  // Page numbers
-  const total = doc.getNumberOfPages();
-  for (let i = 1; i <= total; i++) {
-    doc.setPage(i);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(...C_MUTED);
-    doc.text(
-      `Page ${i} of ${total}`,
-      pw - mg,
-      doc.internal.pageSize.getHeight() - 8,
-      { align: "right" },
-    );
-    doc.text("Al Maqam Foundation", mg, doc.internal.pageSize.getHeight() - 8);
-  }
+    const pdf = new jsPDF({
+      orientation: opts.landscape ? "landscape" : "portrait",
+      unit: "mm",
+      format: "a4",
+    });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const m = 6;
+    const imgW = pageW - m * 2;
+    const imgH = (canvas.height / canvas.width) * imgW;
+    const imgData = canvas.toDataURL("image/png");
 
-  doc.save(`${opts.filename}.pdf`);
+    let heightLeft = imgH;
+    let pos = m;
+    pdf.addImage(imgData, "PNG", m, pos, imgW, imgH);
+    heightLeft -= pageH - m;
+    while (heightLeft > 0) {
+      pdf.addPage();
+      pos = m - (imgH - heightLeft);
+      pdf.addImage(imgData, "PNG", m, pos, imgW, imgH);
+      heightLeft -= pageH;
+    }
+    pdf.save(`${opts.filename}.pdf`);
+  } finally {
+    document.body.removeChild(host);
+  }
 }
 
 // ── Payment Receipt (বাংলা) ────────────────────────────────────────────────────
