@@ -20,24 +20,32 @@ function CustomTooltip({ active, payload, label }: {
   label?:   string;
 }) {
   if (!active || !payload?.length) return null;
-  const collected = payload.find((p) => p.name === 'আদায়');
-  const due       = payload.find((p) => p.name === 'বকেয়া');
-  const rate = due?.value ? Math.round(((collected?.value ?? 0) / due.value) * 100) : 0;
+  const collected   = payload.find((p) => p.name === 'আদায়');
+  const due         = payload.find((p) => p.name === 'বিল');
+  const dueVal      = due?.value ?? 0;
+  const collVal     = collected?.value ?? 0;
+  const outstanding = Math.max(0, dueVal - collVal);
+  const rate = dueVal ? Math.round((collVal / dueVal) * 100) : 0;
 
   return (
     <div className="rounded-lg border bg-popover px-4 py-3 shadow-lg text-sm min-w-[160px]">
       <p className="mb-2 font-semibold text-foreground">{label}</p>
       {due && (
         <p className="text-muted-foreground text-xs">
-          বকেয়া: <span className="font-medium text-foreground">{formatCurrency(due.value)}</span>
+          বিল: <span className="font-medium text-foreground">{formatCurrency(dueVal)}</span>
         </p>
       )}
       {collected && (
         <p className="text-blue-600 text-xs">
-          আদায়: <span className="font-semibold">{formatCurrency(collected.value)}</span>
+          আদায়: <span className="font-semibold">{formatCurrency(collVal)}</span>
         </p>
       )}
-      {due && due.value > 0 && (
+      {dueVal > 0 && (
+        <p className="text-amber-600 text-xs">
+          বকেয়া: <span className="font-semibold">{formatCurrency(outstanding)}</span>
+        </p>
+      )}
+      {dueVal > 0 && (
         <div className="mt-2 border-t pt-1.5">
           <p className="text-xs text-muted-foreground">
             হার:{' '}
@@ -81,6 +89,7 @@ export function CollectionChart({ data, loading, year, onYearChange }: Collectio
   const hasData    = data.some((d) => d.totalDue > 0);
   const totalDue   = data.reduce((s, d) => s + d.totalDue,       0);
   const totalColl  = data.reduce((s, d) => s + d.totalCollected, 0);
+  const totalOutstanding = Math.max(0, totalDue - totalColl);
   const overallRate = totalDue > 0 ? Math.round((totalColl / totalDue) * 100) : 0;
 
   return (
@@ -105,7 +114,7 @@ export function CollectionChart({ data, loading, year, onYearChange }: Collectio
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="inline-block h-0 w-4 border-t-2 border-dashed border-slate-400" />
-                বকেয়া
+                বিল
               </span>
             </div>
           )}
@@ -169,7 +178,7 @@ export function CollectionChart({ data, loading, year, onYearChange }: Collectio
               />
               <Line
                 dataKey="totalDue"
-                name="বকেয়া"
+                name="বিল"
                 stroke="#94a3b8"
                 strokeWidth={2}
                 strokeDasharray="5 3"
@@ -183,10 +192,11 @@ export function CollectionChart({ data, loading, year, onYearChange }: Collectio
 
       {/* Summary footer */}
       {!loading && hasData && (
-        <div className="grid grid-cols-3 divide-x border-t text-center shrink-0">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x border-t text-center shrink-0">
           {[
-            { label: 'মোট বকেয়া',  value: formatCurrency(totalDue) },
+            { label: 'মোট বিল',    value: formatCurrency(totalDue) },
             { label: 'আদায়',       value: formatCurrency(totalColl) },
+            { label: 'বকেয়া',      value: formatCurrency(totalOutstanding), cls: totalOutstanding > 0 ? 'text-amber-600' : 'text-emerald-600' },
             {
               label: 'আদায়ের হার',
               value: `${toBengaliDigits(overallRate)}%`,
