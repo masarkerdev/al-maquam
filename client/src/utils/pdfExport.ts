@@ -58,7 +58,10 @@ export async function exportToPdf(opts: PdfExportOptions) {
       const cells = opts.columns
         .map((c) => {
           const v = row[c.dataKey];
-          const txt = c.currency && typeof v === "number" ? formatCurrency(v) : String(v ?? "");
+          const txt =
+            c.currency && typeof v === "number"
+              ? formatCurrency(v)
+              : String(v ?? "");
           const align = c.align ?? (c.currency ? "right" : "left");
           return `<td style="padding:6px 8px;border:1px solid #e2e8f0;text-align:${align};">${esc(txt)}</td>`;
         })
@@ -70,7 +73,10 @@ export async function exportToPdf(opts: PdfExportOptions) {
   const summaryHtml = opts.summaryRows?.length
     ? `<div style="margin-top:14px;">${opts.summaryRows
         .map((s) => {
-          const val = typeof s.value === "number" ? formatCurrency(s.value) : String(s.value);
+          const val =
+            typeof s.value === "number"
+              ? formatCurrency(s.value)
+              : String(s.value);
           return `<div style="display:flex;justify-content:space-between;background:#eef2f7;border:1px solid #e2e8f0;padding:6px 10px;font-weight:700;font-size:13px;margin-top:3px;"><span>${esc(s.label)}</span><span>${esc(val)}</span></div>`;
         })
         .join("")}</div>`
@@ -81,7 +87,7 @@ export async function exportToPdf(opts: PdfExportOptions) {
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;background:#ffffff;`;
   host.innerHTML = `
     <div style="font-family:'Hind Siliguri',sans-serif;width:${width}px;background:#fff;color:#0f172a;padding:22px;box-sizing:border-box;">
-      <div style="background:#0f172a;color:#fff;text-align:center;padding:9px;border-radius:6px;font-weight:700;font-size:15px;">আল মাক্‌বাম ফাউন্ডেশন</div>
+      <div style="background:#0f172a;color:#fff;text-align:center;padding:9px;border-radius:6px;font-weight:700;font-size:15px;">আল মাক্বাম ফাউন্ডেশন</div>
       <h2 style="text-align:center;margin:14px 0 2px;font-size:18px;font-weight:700;">${esc(opts.title)}</h2>
       <p style="text-align:center;color:#64748b;font-size:12px;margin:0 0 16px;">${esc(sub)}</p>
       <table style="width:100%;border-collapse:collapse;font-size:12px;">
@@ -89,7 +95,7 @@ export async function exportToPdf(opts: PdfExportOptions) {
         <tbody>${bodyHtml}</tbody>
       </table>
       ${summaryHtml}
-      <p style="text-align:center;color:#94a3b8;font-size:10px;margin-top:16px;">আল মাক্‌বাম ফাউন্ডেশন ম্যানেজমেন্ট সিস্টেম</p>
+      <p style="text-align:center;color:#94a3b8;font-size:10px;margin-top:16px;">আল মাক্বাম ফাউন্ডেশন ম্যানেজমেন্ট সিস্টেম</p>
     </div>`;
   document.body.appendChild(host);
 
